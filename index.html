@@ -1,301 +1,221 @@
-<!doctype html>
+<!DOCTYPE html>
+
 <html lang="it">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0b1220">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="AttiviTaxi">
-  <meta name="description" content="Gestione locale di incassi, spese, ferie e accantonamenti per taxi.">
-  <title>AttiviTaxi</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="icon" type="image/png" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
+<meta content="#0b1220" name="theme-color"/>
+<meta content="yes" name="apple-mobile-web-app-capable"/>
+<meta content="black-translucent" name="apple-mobile-web-app-status-bar-style"/>
+<meta content="AttiviTaxi" name="apple-mobile-web-app-title"/>
+<meta content="Gestione unificata di incassi, spese, turni, ferie e accantonamenti per taxi." name="description"/>
+<title>AttiviTaxi</title>
+<link href="manifest.webmanifest" rel="manifest"/>
+<link href="icon-192.png" rel="apple-touch-icon"/>
+<link href="icon-192.png" rel="icon" type="image/png"/>
+<link href="styles.css" rel="stylesheet"/>
 </head>
 <body>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div aria-live="polite" class="toast" id="toast" role="status"></div>
+<section class="auth-shell" id="authView">
+<div class="auth-brand">
+<div class="auth-brand-copy">
+<p class="eyebrow">IL TUO CRUSCOTTO DI LAVORO</p>
+<div class="auth-logo-shell"><img alt="AttiviTaxi" class="auth-logo" src="logo-attivitaxi.png"/></div>
+<h1 class="visually-hidden">AttiviTaxi</h1>
+<p>Incassi, costi e accantonamenti. Tutto sotto controllo, anche offline.</p>
+</div>
+</div>
+<div class="auth-panel">
+<div class="auth-tabs" role="tablist">
+<button class="auth-tab active" data-auth-tab="login" type="button">Accedi</button>
+<button class="auth-tab" data-auth-tab="register" type="button">Registrati</button>
+</div>
+<form class="auth-form" id="loginForm">
+<div>
+<p class="eyebrow">BENTORNATO</p>
+<h2>Accedi al tuo profilo</h2>
+<p class="muted">I dati restano separati per ciascun utente su questo dispositivo.</p>
+</div>
+<label>Email<input autocomplete="username" id="loginEmail" placeholder="nome@email.it" required="" type="email"/></label>
+<label>Password<input autocomplete="current-password" id="loginPassword" minlength="6" placeholder="Almeno 6 caratteri" required="" type="password"/></label>
+<button class="primary wide" type="submit">Accedi</button>
+<div aria-hidden="true" class="auth-divider"><span>oppure</span></div>
+<div class="test-login-card">
+<div class="test-login-copy"><span class="test-badge">TEST</span><div><strong>Prova AttiviTaxi con dati già caricati</strong><small>Simulazione completa da gennaio a novembre 2026.</small></div></div>
+<button class="secondary wide test-login-button" id="testLoginBtn" type="button"><span aria-hidden="true">▶</span> Entra come utente di test</button>
+<small class="test-login-note">Non servono email o password. Le eventuali modifiche restano salvate solo su questo dispositivo.</small>
+</div>
+</form>
+<form class="auth-form auth-register-form hidden" id="registerForm">
+<div>
+<p class="eyebrow">NUOVO PROFILO</p>
+<h2>Crea il tuo spazio</h2>
+<p class="muted">Completa i tre passaggi. Potrai modificare questi dati anche dalle Impostazioni.</p>
+</div>
+<ol aria-label="Avanzamento registrazione" class="registration-steps">
+<li class="active" data-register-indicator="1"><span>1</span><div><strong>Anagrafica</strong><small>Dati personali e accesso</small></div></li>
+<li data-register-indicator="2"><span>2</span><div><strong>Licenza Taxi</strong><small>Attività, turni e seconda guida</small></div></li>
+<li data-register-indicator="3"><span>3</span><div><strong>Regime fiscale</strong><small>Forfettario o ordinario</small></div></li>
+</ol>
+<fieldset class="registration-step" data-register-step="1">
+<legend class="visually-hidden">Passaggio 1: Anagrafica</legend>
+<div class="registration-step-heading"><span>Passaggio 1 di 3</span><h3>Anagrafica</h3></div>
+<div class="registration-grid">
+<label class="field-wide">Nome visualizzato<input autocomplete="nickname" id="registerName" maxlength="50" placeholder="Es. Federico" required="" type="text"/></label>
+<label>Nome<input autocomplete="given-name" id="registerFirstName" maxlength="50" placeholder="Es. Federico" required="" type="text"/></label>
+<label>Cognome<input autocomplete="family-name" id="registerLastName" maxlength="50" placeholder="Es. Rossi" required="" type="text"/></label>
+<label class="field-wide">Codice fiscale<input autocapitalize="characters" autocomplete="off" id="registerTaxCode" maxlength="16" minlength="16" pattern="[A-Za-z0-9]{16}" placeholder="RSSFRC80A01H501X" required="" spellcheck="false" type="text"/><small>16 caratteri alfanumerici</small></label>
+</div>
+<div class="registration-subsection">
+<h4>Credenziali di accesso</h4>
+<div class="registration-grid">
+<label>Email<input autocomplete="username" id="registerEmail" placeholder="nome@email.it" required="" type="email"/></label>
+<label>Password<input autocomplete="new-password" id="registerPassword" minlength="6" placeholder="Almeno 6 caratteri" required="" type="password"/></label>
+</div>
+</div>
+<div class="registration-actions"><span></span><button class="primary" id="registerNext" type="button">Avanti <span aria-hidden="true">→</span></button></div>
+</fieldset>
+<fieldset class="registration-step hidden" data-register-step="2">
+<legend class="visually-hidden">Passaggio 2: Licenza Taxi</legend>
+<div class="registration-step-heading"><span>Passaggio 2 di 3</span><h3>Licenza Taxi</h3></div>
+<div class="registration-grid">
+<label>Numero di licenza<input disabled="" id="registerLicense" inputmode="numeric" min="1" placeholder="Es. 3570" required="" step="1" type="number"/></label>
+<label>Anno di inizio attività<input disabled="" id="registerStartYear" inputmode="numeric" min="1980" required="" step="1" type="number"/></label>
+<label>Tipo di licenza<select disabled="" id="registerLicenseType" required=""><option selected="" value="ordinary">Ordinaria</option><option value="mu">MU</option></select></label>
+<label>Gestione turni<select disabled="" id="registerShiftMode" required=""><option selected="" value="official">Turnazione ufficiale</option><option value="morning">Bypass: solo mattina</option><option value="afternoon">Bypass: solo pomeriggio</option></select></label>
+</div>
+<label class="toggle-row registration-toggle"><span><strong>Seconda guida attiva</strong><small>Abilita la selezione dei mesi effettivamente assegnati</small></span><input disabled="" id="registerSecondDriver" type="checkbox"/></label>
+<div aria-disabled="true" class="registration-dependent" id="registerSecondDriverFields">
+<div class="registration-grid">
+<label class="field-wide">Anno di assegnazione<input disabled="" id="registerSecondDriverYear" readonly="" type="text"/></label>
+</div>
+<div><span class="settings-field-label">Mesi effettivamente assegnati</span><div class="month-assignment-grid" id="registerSecondDriverMonthGrid"></div></div>
+<div class="assignment-summary" id="registerSecondDriverAssignmentSummary"></div>
+</div>
+<div class="registration-actions"><button class="secondary" id="registerBack" type="button"><span aria-hidden="true">←</span> Indietro</button><button class="primary" id="registerLicenseNext" type="button">Avanti <span aria-hidden="true">→</span></button></div>
+</fieldset>
+<fieldset class="registration-step hidden" data-register-step="3">
+<legend class="visually-hidden">Passaggio 3: Regime fiscale</legend>
+<div class="registration-step-heading"><span>Passaggio 3 di 3</span><h3>Regime fiscale</h3></div>
+<label>Regime fiscale<select disabled="" id="registerFiscalRegime" required=""><option selected="" value="flat">Forfettario</option><option value="ordinary">Ordinario</option></select></label>
+<div aria-live="polite" class="fiscal-summary" id="registerFiscalSummary"></div>
+<div class="registration-actions"><button class="secondary" id="registerFiscalBack" type="button"><span aria-hidden="true">←</span> Indietro</button><button class="primary" type="submit">Crea profilo</button></div>
+</fieldset>
+</form>
+<div class="privacy-note"><span>⌁</span><p><strong>Archivio locale.</strong> Password protetta con hash; nessun dato viene inviato online.</p></div>
+</div>
+</section>
+<div class="app-shell hidden" id="appView">
+<aside class="sidebar">
+<div class="sidebar-brand"><div class="brand-mark small brand-mark-logo"><img alt="" src="icon-192.png"/></div><div><strong>AttiviTaxi</strong><span>Business cockpit</span></div></div>
+<nav aria-label="Navigazione principale" id="sideNav">
+<button class="nav-item active" data-view="dashboard"><span>⌂</span>Home</button>
+<button class="nav-item" data-view="report"><span>▤</span>Consuntivo</button>
+<button class="nav-item" data-view="settings"><span>⚙</span>Impostazioni</button>
+</nav>
+<div class="sidebar-user"><div class="avatar" id="userInitial">U</div><div><strong id="sidebarUserName">Utente</strong><span id="sidebarUserEmail"></span></div><button class="icon-btn" id="logoutBtn" title="Esci" type="button">⇥</button></div>
+</aside>
+<div class="app-main">
+<header class="topbar">
+<button aria-label="Apri menu" class="icon-btn mobile-only" id="menuBtn" type="button">☰</button>
+<div><p class="eyebrow" id="pageKicker">PANORAMICA</p><h1 id="pageTitle">Home</h1></div>
+<div class="top-actions"><span class="status-dot" id="syncBadge">● Salvato sul dispositivo</span><button class="quick-action expense-action" id="quickExpense" type="button"><span aria-hidden="true">−</span><b>Spesa</b></button><button class="quick-action revenue-action" id="quickRevenue" type="button"><span aria-hidden="true">＋</span><b>Incasso</b></button></div>
+</header>
+<main>
+<section class="view active" id="view-dashboard">
+<div class="welcome-row"><div><h2 id="welcomeTitle">Buon lavoro</h2><p class="muted">Movimenti, scadenze, turni e ferie in un’unica vista.</p></div><div class="date-chip" id="todayChip"></div></div>
+<div class="home-toolbar">
+<div aria-label="Periodo Home" class="period-tabs">
+<button class="period-tab active" data-period="day">Giorno</button>
+<button class="period-tab" data-period="month">Mese</button>
+<button class="period-tab" data-period="year">Anno</button>
+</div>
+<fieldset class="home-type-filter">
+<legend>Mostra</legend>
+<div aria-label="Filtra la Home" class="home-type-tabs" role="group">
+<button class="home-type-tab active" data-home-type="all" type="button">Tutto</button>
+<button class="home-type-tab" data-home-type="revenues" type="button">Incassi</button>
+<button class="home-type-tab" data-home-type="expenses" type="button">Spese</button>
+</div>
+</fieldset>
+</div>
+<div class="home-period-picker">
+<label id="dashPickerLabel">Data<input id="dashboardPicker" type="date"/></label>
+</div>
+<div aria-live="polite" class="reminder-banner hidden" id="globalReminderBanner" role="status"></div>
+<section class="home-period-view" id="homeDayView">
+<article class="card home-day-card">
+<div class="card-heading"><div><p class="eyebrow">AGENDA DEL GIORNO</p><h3 id="homeDayTitle">Movimenti del giorno</h3></div><span class="pill" id="homeDayCount"></span></div>
+<div class="home-day-context" id="homeDayContext"></div>
+<div class="home-day-list" id="homeDayList"></div>
+<div class="empty hidden" id="homeDayEmpty"></div>
+</article>
+</section>
+<section class="home-period-view hidden" id="homeMonthView">
+<article class="card home-calendar-card">
+<div class="card-heading"><div><p class="eyebrow">CALENDARIO UNIFICATO</p><h3 id="homeMonthTitle">Calendario mensile</h3></div><span class="pill" id="homeMonthTotal"></span></div>
+<div class="home-calendar-scroll">
+<div aria-hidden="true" class="home-calendar-weekdays"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div>
+<div class="home-month-grid" id="homeMonthGrid"></div>
+</div>
+<div class="home-calendar-legend" id="homeMonthLegend"></div>
+</article>
+</section>
+<section class="home-period-view hidden" id="homeYearView">
+<article class="card home-year-card">
+<div class="card-heading"><div><p class="eyebrow">PANORAMICA ANNUALE</p><h3 id="homeYearTitle">Anno per mese</h3></div><span class="pill" id="homeYearTotal"></span></div>
 
-  <section id="authView" class="auth-shell">
-    <div class="auth-brand">
-      <div class="auth-brand-copy">
-        <p class="eyebrow">IL TUO CRUSCOTTO DI LAVORO</p>
-        <div class="auth-logo-shell"><img class="auth-logo" src="logo-attivitaxi.png" alt="AttiviTaxi"></div>
-        <h1 class="visually-hidden">AttiviTaxi</h1>
-        <p>Incassi, costi e accantonamenti. Tutto sotto controllo, anche offline.</p>
-      </div>
-    </div>
-    <div class="auth-panel">
-      <div class="auth-tabs" role="tablist">
-        <button class="auth-tab active" data-auth-tab="login" type="button">Accedi</button>
-        <button class="auth-tab" data-auth-tab="register" type="button">Registrati</button>
-      </div>
-      <form id="loginForm" class="auth-form">
-        <div>
-          <p class="eyebrow">BENTORNATO</p>
-          <h2>Accedi al tuo profilo</h2>
-          <p class="muted">I dati restano separati per ciascun utente su questo dispositivo.</p>
-        </div>
-        <label>Email<input id="loginEmail" type="email" autocomplete="username" required placeholder="nome@email.it"></label>
-        <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required minlength="6" placeholder="Almeno 6 caratteri"></label>
-        <button class="primary wide" type="submit">Accedi</button>
-         <div class="auth-divider" aria-hidden="true"><span>oppure</span></div>
-         <div class="test-login-card">
-           <div class="test-login-copy"><span class="test-badge">TEST</span><div><strong>Prova AttiviTaxi con dati già caricati</strong><small>Simulazione completa da gennaio a novembre 2026.</small></div></div>
-           <button id="testLoginBtn" class="secondary wide test-login-button" type="button"><span aria-hidden="true">▶</span> Entra come utente di test</button>
-           <small class="test-login-note">Non servono email o password. Le eventuali modifiche restano salvate solo su questo dispositivo.</small>
-         </div>
-      </form>
-      <form id="registerForm" class="auth-form auth-register-form hidden">
-        <div>
-          <p class="eyebrow">NUOVO PROFILO</p>
-          <h2>Crea il tuo spazio</h2>
-          <p class="muted">Completa i tre passaggi. Potrai modificare questi dati anche dalle Impostazioni.</p>
-        </div>
-        <ol class="registration-steps" aria-label="Avanzamento registrazione">
-          <li class="active" data-register-indicator="1"><span>1</span><div><strong>Anagrafica</strong><small>Dati personali e accesso</small></div></li>
-          <li data-register-indicator="2"><span>2</span><div><strong>Licenza Taxi</strong><small>Attività, turni e seconda guida</small></div></li>
-          <li data-register-indicator="3"><span>3</span><div><strong>Regime fiscale</strong><small>Forfettario o ordinario</small></div></li>
-        </ol>
+<div class="home-year-grid" id="homeYearGrid"></div>
 
-        <fieldset class="registration-step" data-register-step="1">
-          <legend class="visually-hidden">Passaggio 1: Anagrafica</legend>
-          <div class="registration-step-heading"><span>Passaggio 1 di 3</span><h3>Anagrafica</h3></div>
-          <div class="registration-grid">
-            <label class="field-wide">Nome visualizzato<input id="registerName" type="text" autocomplete="nickname" required maxlength="50" placeholder="Es. Federico"></label>
-            <label>Nome<input id="registerFirstName" type="text" autocomplete="given-name" required maxlength="50" placeholder="Es. Federico"></label>
-            <label>Cognome<input id="registerLastName" type="text" autocomplete="family-name" required maxlength="50" placeholder="Es. Rossi"></label>
-            <label class="field-wide">Codice fiscale<input id="registerTaxCode" type="text" autocomplete="off" required minlength="16" maxlength="16" pattern="[A-Za-z0-9]{16}" autocapitalize="characters" spellcheck="false" placeholder="RSSFRC80A01H501X"><small>16 caratteri alfanumerici</small></label>
-          </div>
-          <div class="registration-subsection">
-            <h4>Credenziali di accesso</h4>
-            <div class="registration-grid">
-              <label>Email<input id="registerEmail" type="email" autocomplete="username" required placeholder="nome@email.it"></label>
-              <label>Password<input id="registerPassword" type="password" autocomplete="new-password" required minlength="6" placeholder="Almeno 6 caratteri"></label>
-            </div>
-          </div>
-          <div class="registration-actions"><span></span><button id="registerNext" class="primary" type="button">Avanti <span aria-hidden="true">→</span></button></div>
-        </fieldset>
-
-        <fieldset class="registration-step hidden" data-register-step="2">
-          <legend class="visually-hidden">Passaggio 2: Licenza Taxi</legend>
-          <div class="registration-step-heading"><span>Passaggio 2 di 3</span><h3>Licenza Taxi</h3></div>
-          <div class="registration-grid">
-            <label>Numero di licenza<input id="registerLicense" type="number" min="1" step="1" inputmode="numeric" required disabled placeholder="Es. 3570"></label>
-            <label>Anno di inizio attività<input id="registerStartYear" type="number" min="1980" step="1" inputmode="numeric" required disabled></label>
-            <label>Tipo di licenza<select id="registerLicenseType" required disabled><option value="ordinary" selected>Ordinaria</option><option value="mu">MU</option></select></label>
-            <label>Gestione turni<select id="registerShiftMode" required disabled><option value="official" selected>Turnazione ufficiale</option><option value="morning">Bypass: solo mattina</option><option value="afternoon">Bypass: solo pomeriggio</option></select></label>
-          </div>
-          <label class="toggle-row registration-toggle"><span><strong>Seconda guida attiva</strong><small>Abilita la selezione dei mesi effettivamente assegnati</small></span><input id="registerSecondDriver" type="checkbox" disabled></label>
-          <div id="registerSecondDriverFields" class="registration-dependent" aria-disabled="true">
-            <div class="registration-grid">
-              <label class="field-wide">Anno di assegnazione<input id="registerSecondDriverYear" type="text" readonly disabled></label>
-            </div>
-            <div><span class="settings-field-label">Mesi effettivamente assegnati</span><div id="registerSecondDriverMonthGrid" class="month-assignment-grid"></div></div>
-            <div id="registerSecondDriverAssignmentSummary" class="assignment-summary"></div>
-          </div>
-          <div class="registration-actions"><button id="registerBack" class="secondary" type="button"><span aria-hidden="true">←</span> Indietro</button><button id="registerLicenseNext" class="primary" type="button">Avanti <span aria-hidden="true">→</span></button></div>
-        </fieldset>
-
-        <fieldset class="registration-step hidden" data-register-step="3">
-          <legend class="visually-hidden">Passaggio 3: Regime fiscale</legend>
-          <div class="registration-step-heading"><span>Passaggio 3 di 3</span><h3>Regime fiscale</h3></div>
-          <label>Regime fiscale<select id="registerFiscalRegime" required disabled><option value="flat" selected>Forfettario</option><option value="ordinary">Ordinario</option></select></label>
-          <div id="registerFiscalSummary" class="fiscal-summary" aria-live="polite"></div>
-          <div class="registration-actions"><button id="registerFiscalBack" class="secondary" type="button"><span aria-hidden="true">←</span> Indietro</button><button class="primary" type="submit">Crea profilo</button></div>
-        </fieldset>
-      </form>
-      <div class="privacy-note"><span>⌁</span><p><strong>Archivio locale.</strong> Password protetta con hash; nessun dato viene inviato online.</p></div>
-    </div>
-  </section>
-
-  <div id="appView" class="app-shell hidden">
-    <aside class="sidebar">
-      <div class="sidebar-brand"><div class="brand-mark small brand-mark-logo"><img src="icon-192.png" alt=""></div><div><strong>AttiviTaxi</strong><span>Business cockpit</span></div></div>
-      <nav id="sideNav" aria-label="Navigazione principale">
-        <button class="nav-item active" data-view="dashboard"><span>⌂</span>Home</button>
-        <button class="nav-item" data-view="revenues"><span>↗</span>Incassi</button>
-        <button class="nav-item" data-view="expenses"><span>↘</span>Spese</button>
-        <button class="nav-item" data-view="shifts"><span>◷</span>Ferie e Turni</button>
-        <button class="nav-item" data-view="report"><span>▤</span>Consuntivo</button>
-        <button class="nav-item" data-view="settings"><span>⚙</span>Impostazioni</button>
-      </nav>
-      <div class="sidebar-user"><div id="userInitial" class="avatar">U</div><div><strong id="sidebarUserName">Utente</strong><span id="sidebarUserEmail"></span></div><button id="logoutBtn" class="icon-btn" type="button" title="Esci">⇥</button></div>
-    </aside>
-
-    <div class="app-main">
-      <header class="topbar">
-        <button id="menuBtn" class="icon-btn mobile-only" type="button" aria-label="Apri menu">☰</button>
-        <div><p class="eyebrow" id="pageKicker">PANORAMICA</p><h1 id="pageTitle">Home</h1></div>
-        <div class="top-actions"><span id="syncBadge" class="status-dot">● Salvato sul dispositivo</span><button id="quickExpense" class="quick-action expense-action" type="button"><span aria-hidden="true">−</span><b>Spesa</b></button><button id="quickRevenue" class="quick-action revenue-action" type="button"><span aria-hidden="true">＋</span><b>Incasso</b></button></div>
-      </header>
-
-      <main>
-        <section id="view-dashboard" class="view active">
-          <div class="welcome-row"><div><h2 id="welcomeTitle">Buon lavoro</h2><p class="muted">Incassi, spese, turni e ferie in un'unica vista.</p></div><div class="date-chip" id="todayChip"></div></div>
-          <div class="home-toolbar">
-            <div class="period-tabs" aria-label="Periodo Home">
-              <button class="period-tab active" data-period="day">Giorno</button>
-              <button class="period-tab" data-period="month">Mese</button>
-              <button class="period-tab" data-period="year">Anno</button>
-            </div>
-            <fieldset class="home-type-filter">
-              <legend>Mostra</legend>
-              <div class="home-type-tabs" role="group" aria-label="Filtra la Home">
-                <button class="home-type-tab active" type="button" data-home-type="all">Tutto</button>
-                <button class="home-type-tab" type="button" data-home-type="revenues">Incassi</button>
-                <button class="home-type-tab" type="button" data-home-type="expenses">Spese</button>
-              </div>
-            </fieldset>
-          </div>
-          <div class="home-period-picker">
-            <label id="dashPickerLabel">Data<input id="dashboardPicker" type="date"></label>
-            <div id="projectionNote" class="projection-note hidden" aria-hidden="true"></div>
-          </div>
-          <div id="globalReminderBanner" class="reminder-banner hidden" role="status" aria-live="polite"></div>
-
-          <section id="homeDayView" class="home-period-view">
-            <article class="card home-day-card">
-              <div class="card-heading"><div><p class="eyebrow">AGENDA DEL GIORNO</p><h3 id="homeDayTitle">Movimenti del giorno</h3></div><span id="homeDayCount" class="pill"></span></div>
-              <div id="homeDayContext" class="home-day-context"></div>
-              <div id="homeDayList" class="home-day-list"></div>
-              <div id="homeDayEmpty" class="empty hidden"></div>
-            </article>
-          </section>
-
-          <section id="homeMonthView" class="home-period-view hidden">
-            <article class="card home-calendar-card">
-              <div class="card-heading"><div><p class="eyebrow">CALENDARIO UNIFICATO</p><h3 id="homeMonthTitle">Calendario mensile</h3></div><span id="homeMonthTotal" class="pill"></span></div>
-              <div class="home-calendar-scroll">
-                <div class="home-calendar-weekdays" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div>
-                <div id="homeMonthGrid" class="home-month-grid"></div>
-              </div>
-              <div id="homeMonthLegend" class="home-calendar-legend"></div>
-            </article>
-          </section>
-
-          <section id="homeYearView" class="home-period-view hidden">
-            <article class="card home-year-card">
-              <div class="card-heading"><div><p class="eyebrow">PANORAMICA ANNUALE</p><h3 id="homeYearTitle">Anno per mese</h3></div><span id="homeYearTotal" class="pill"></span></div>
-              <div id="homeYearSummary" class="home-year-summary"></div>
-              <div id="homeYearGrid" class="home-year-grid"></div>
-              <div id="homeYearLegend" class="home-year-legend"></div>
-            </article>
-          </section>
-
-          <div id="dashboardKpis" class="kpi-grid"></div>
-          <div class="dashboard-grid dashboard-analysis-grid">
-            <article class="card dashboard-analysis-card"><div class="card-heading"><div><p class="eyebrow">COMPOSIZIONE</p><h3>Tipologie di incasso</h3></div><span id="revenueTotalBadge" class="pill"></span></div><div id="revenueMix" class="mix-chart"></div></article>
-            <article class="card dashboard-analysis-card"><div class="card-heading"><div><p class="eyebrow">COMPOSIZIONE</p><h3>Tipologie di spesa</h3></div><span id="expenseTotalBadge" class="pill"></span></div><div id="expenseMix" class="mix-chart"></div></article>
-          </div>
-          <div class="home-detail-action"><button id="homeDetailToggle" class="secondary" type="button" aria-expanded="false"><span aria-hidden="true">☷</span> Visualizza il dettaglio di tutte le voci</button></div>
-          <section id="homeDetailPanel" class="card home-detail-panel hidden" aria-label="Dettaglio movimenti della Home">
-            <div class="card-heading"><div><p class="eyebrow">DETTAGLIO COMPLETO</p><h3 id="homeDetailTitle">Tutte le voci</h3></div><span id="homeDetailCount" class="pill"></span></div>
-            <div class="home-detail-filters">
-              <label>Cerca<input id="homeDetailSearch" type="search" placeholder="Voce, nota, turno o importo"></label>
-              <label>Voce<select id="homeDetailKind"><option value="">Tutte le voci</option></select></label>
-              <label>Stato spesa<select id="homeDetailStatus"><option value="">Tutti gli stati</option><option value="paid">Pagata</option><option value="planned">Pianificata</option><option value="cancelled">Annullata</option></select></label>
-            </div>
-            <div class="table-wrap"><table class="home-detail-table"><thead><tr><th aria-label="Modifica"></th><th>Data</th><th>Tipo</th><th>Voce</th><th>Stato / Turno</th><th>Note</th><th class="num">Importo</th></tr></thead><tbody id="homeDetailTable"></tbody></table></div>
-            <div id="homeDetailEmpty" class="empty hidden"></div>
-          </section>
-        </section>
-
-        <section id="view-revenues" class="view">
-          <div class="section-actions"><div><h2>Incassi</h2><p class="muted">Storico completo per tutte le tipologie di incasso. Usa “＋ Incasso” nell'header per aggiungere un movimento.</p></div></div>
-          <div class="period-tabs ledger-period-tabs" data-ledger-kind="revenues"><button class="ledger-period-tab active" data-ledger-period="day">Giorno</button><button class="ledger-period-tab" data-ledger-period="month">Mese</button><button class="ledger-period-tab" data-ledger-period="year">Anno</button></div>
-          <div class="period-controls card compact ledger-period-controls">
-            <div class="ledger-filter-bar" aria-label="Periodo e filtri incassi">
-              <label id="revenuePickerLabel">Data<input id="revenuePeriodPicker" type="date"></label>
-              <label>Turno<select id="revenueShiftFilter" aria-label="Filtra incassi per turno"></select></label>
-              <label>Note<select id="revenueNoteFilter" aria-label="Filtra incassi per nota"></select></label>
-              <label>Metodo<select id="revenueMethodFilter" aria-label="Filtra incassi per metodo"></select></label>
-            </div>
-            <div id="revenuePeriodNote" class="projection-note"></div>
-          </div>
-          <div id="revenueSummary" class="mini-kpis"></div>
-          <article id="revenueCalendarCard" class="card ledger-calendar-card hidden"><div class="card-heading"><div><p class="eyebrow">CALENDARIO INCASSI</p><h3 id="revenueCalendarTitle">Calendario mensile</h3></div></div><div class="ledger-calendar-weekdays" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div><div id="revenueCalendarGrid" class="ledger-calendar-grid"></div><div id="revenueCalendarLegend" class="ledger-calendar-legend"></div></article>
-          <article id="revenueAnnualCard" class="card annual-ledger-card hidden"><div class="card-heading"><div><p class="eyebrow">PANORAMICA ANNUALE</p><h3 id="revenueAnnualTitle">Incassi per mese</h3></div></div><div id="revenueAnnualGrid" class="annual-ledger-grid"></div></article>
-          <div class="card table-card"><div class="table-toolbar"><label id="revenueSearchLabel">Cerca nel giorno<input id="revenueSearch" type="search" placeholder="Turno, note o importo"></label></div><div class="table-wrap"><table><thead><tr><th aria-label="Modifica"></th><th>Data</th><th>Turno</th><th>Note</th><th>Metodo</th><th class="num">Importo</th></tr></thead><tbody id="revenueTable"></tbody></table></div><div id="revenueEmpty" class="empty hidden"></div></div>
-        </section>
-
-        <section id="view-expenses" class="view">
-          <div class="section-actions"><div><h2>Spese</h2><p class="muted">Costi sostenuti e pianificati. Usa “− Spesa” nell'header per aggiungere un movimento.</p></div></div>
-          <div id="expenseReminderBanner" class="reminder-banner hidden" role="status" aria-live="polite"></div>
-          <div class="period-tabs ledger-period-tabs" data-ledger-kind="expenses"><button class="ledger-period-tab active" data-ledger-period="day">Giorno</button><button class="ledger-period-tab" data-ledger-period="month">Mese</button><button class="ledger-period-tab" data-ledger-period="year">Anno</button></div>
-          <div class="period-controls card compact ledger-period-controls">
-            <div class="ledger-filter-bar" aria-label="Periodo e filtri spese">
-              <label id="expensePickerLabel">Data<input id="expensePeriodPicker" type="date"></label>
-              <label>Categoria<select id="expenseCategoryFilter" aria-label="Filtra spese per categoria"></select></label>
-              <label>Stato<select id="expenseStatusFilter" aria-label="Filtra spese per stato"></select></label>
-              <label>Metodo<select id="expenseMethodFilter" aria-label="Filtra spese per metodo"></select></label>
-            </div>
-            <div id="expensePeriodNote" class="projection-note"></div>
-          </div>
-          <div id="expenseSummary" class="mini-kpis"></div>
-          <article id="expenseCalendarCard" class="card ledger-calendar-card hidden"><div class="card-heading"><div><p class="eyebrow">CALENDARIO SPESE</p><h3 id="expenseCalendarTitle">Calendario mensile</h3></div></div><div class="ledger-calendar-weekdays" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div><div id="expenseCalendarGrid" class="ledger-calendar-grid"></div><div id="expenseCalendarLegend" class="ledger-calendar-legend"></div></article>
-          <article id="expenseAnnualCard" class="card annual-ledger-card hidden"><div class="card-heading"><div><p class="eyebrow">PANORAMICA ANNUALE</p><h3 id="expenseAnnualTitle">Spese per mese</h3></div></div><div id="expenseAnnualGrid" class="annual-ledger-grid"></div></article>
-          <div class="card table-card"><div class="table-toolbar"><label id="expenseSearchLabel">Cerca nel giorno<input id="expenseSearch" type="search" placeholder="Categoria o nota"></label></div><div class="table-wrap"><table><thead><tr><th>Azioni</th><th>Data</th><th>Categoria</th><th>Stato</th><th>Metodo</th><th class="num">Importo</th></tr></thead><tbody id="expenseTable"></tbody></table></div><div id="expenseEmpty" class="empty hidden"></div></div>
-        </section>
-
-        <section id="view-shifts" class="view">
-
-          <div class="section-actions"><div><h2>Ferie e Turni</h2><p class="muted">I periodi personali e i riposi obbligatori vengono esclusi dalle proiezioni.</p></div><button id="addHoliday" class="primary" type="button">＋ Nuovo periodo</button></div>
-          <div id="holidaySummary" class="mini-kpis"></div>
-          <div class="card"><div id="holidayList" class="holiday-list"></div><div id="holidayEmpty" class="empty hidden"></div></div>
-          <div class="section-actions shift-section-actions combined-shift-heading"><div><h2>Turni</h2><p class="muted">Turnazione ufficiale Roma Capitale dal 10 gennaio 2026 al 15 gennaio 2027, incorporata dagli allegati della D.D. QG/2926/2025.</p></div><div class="shift-pdf-actions"><div><a id="shiftPdfLink" class="secondary source-link" href="Esecutiva_Determina_QG_2926_2025con_turni_completi.pdf" target="_blank" rel="noopener">Apri PDF attuale</a><label class="file-button shift-pdf-upload">Carica nuovo PDF<input id="shiftPdfUpload" type="file" accept="application/pdf,.pdf"></label></div><small id="shiftPdfStatus">PDF attuale: documento ufficiale incluso nell’app.</small></div></div>
-          <div id="shiftCurrent" class="shift-current"></div>
-          <article class="card shift-table-card"><div class="card-heading"><div><p class="eyebrow">PROGRAMMAZIONE</p><h3>Le settimane vicine</h3></div><span id="shiftGroupBadge" class="pill"></span></div><div class="table-wrap"><table><thead><tr><th>Settimana</th><th>Gruppo</th><th>Turno</th><th>Fascia turno</th><th>Orario del giorno</th></tr></thead><tbody id="shiftSchedule"></tbody></table></div></article>
-          <article class="card shift-calendar-card">
-            <div class="calendar-toolbar"><div><p class="eyebrow">CALENDARIO TURNI E FERIE</p><h3 id="shiftCalendarTitle">Calendario mensile</h3></div><div class="calendar-navigation"><button id="calendarPrev" class="icon-btn calendar-arrow" type="button" aria-label="Mese precedente">‹</button><label class="calendar-month-picker"><span>Mese</span><input id="shiftCalendarMonth" type="month"></label><button id="calendarNext" class="icon-btn calendar-arrow" type="button" aria-label="Mese successivo">›</button></div></div>
-            <div class="calendar-legend"><span><i class="legend-swatch mandatory"></i>Ferie imposte</span><span><i class="legend-swatch personal"></i>Ferie personali</span><span><i class="legend-swatch shift"></i>Turno previsto</span></div>
-            <div class="calendar-scroll"><div class="calendar-weekdays" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div><div id="shiftCalendarGrid" class="shift-calendar-grid"></div></div>
-          </article>
-          <div class="shift-info-grid">
-            <article class="card"><p class="eyebrow">LOGICA APPLICATA</p><h3>Gruppi e rotazione verificati sul PDF</h3><p class="muted">La licenza viene associata a uno dei gruppi 01-20; le 53 settimane degli allegati ufficiali assegnano poi il gruppo ai turni T1-T7. Nei nuovi incassi il turno viene proposto automaticamente in una lista sempre modificabile.</p></article>
-            <article class="card"><p class="eyebrow">SECONDA GUIDA</p><h3>Riposi condivisi</h3><p class="muted">I riposi e le riduzioni di organico restano obbligatori per prima e seconda guida. Il compenso contrattualizzato può essere configurato nelle Impostazioni e confluisce nel Consuntivo.</p></article>
-          </div>
-        </section>
-
-        <section id="view-report" class="view">
-          <div class="section-actions report-actions"><div><h2>Consuntivo fiscale</h2><p class="muted">Stima dell'accantonamento su ricavi taxi e reddito della seconda guida.</p></div><div class="report-export-actions"><button id="printSummaryReport" class="secondary" type="button">⇩ PDF sintetico mensile</button><button id="printDetailedReport" class="primary" type="button">⇩ PDF dettagliato mensile</button></div></div>
-          <div class="card compact report-filter"><label>Anno<select id="reportYear"></select></label><label>Periodo<select id="reportMonth"><option value="all">Intero anno</option><option value="01">Gennaio</option><option value="02">Febbraio</option><option value="03">Marzo</option><option value="04">Aprile</option><option value="05">Maggio</option><option value="06">Giugno</option><option value="07">Luglio</option><option value="08">Agosto</option><option value="09">Settembre</option><option value="10">Ottobre</option><option value="11">Novembre</option><option value="12">Dicembre</option></select></label></div>
-          <div id="reportHero" class="report-hero"></div>
-          <div id="reportBreakdown" class="report-grid"></div>
-          <article class="card formula-card"><div><p class="eyebrow">COME VIENE CALCOLATO</p><h3>Dal fatturato all'accantonamento</h3></div><div id="formulaSteps" class="formula-steps"></div><p class="legal-note">Stima gestionale basata sulle impostazioni del profilo: verifica importi e aliquote con il tuo consulente fiscale.</p></article>
-          <section id="reportDetail" class="report-detail card"><div class="card-heading"><div><p class="eyebrow">DETTAGLIO DEL MESE</p><h3 id="reportDetailTitle">Movimenti del periodo</h3></div><span id="reportDetailCount" class="pill"></span></div><div id="reportDetailBody"></div></section>
-        </section>
-
-        <section id="view-settings" class="view">
-          <div class="section-actions"><div><h2>Impostazioni</h2><p class="muted">Personalizza il profilo e le ipotesi di calcolo.</p></div><button id="saveSettings" class="primary" type="button">Salva modifiche</button></div>
-          <div class="settings-grid">
-            <article class="card settings-card"><p class="eyebrow">PROFILO E TURNI</p><h3>Dati personali</h3><label>Nome visualizzato<input id="settingsName" type="text" maxlength="50"></label><div class="settings-inline-grid"><label>Nome<input id="settingsFirstName" type="text" maxlength="50" autocomplete="given-name"></label><label>Cognome<input id="settingsLastName" type="text" maxlength="50" autocomplete="family-name"></label></div><label>Codice fiscale<input id="settingsTaxCode" type="text" minlength="16" maxlength="16" pattern="[A-Za-z0-9]{16}" autocapitalize="characters" spellcheck="false"></label><label>Attività / descrizione<input id="settingsBusiness" type="text" maxlength="80" placeholder="Es. Taxi Roma"></label><label>Tipo licenza<select id="settingsLicenseType"><option value="ordinary">Ordinaria</option><option value="mu">MU</option></select></label><label>Numero di licenza<input id="settingsLicense" type="number" min="1" step="1" inputmode="numeric" placeholder="Es. 3570"></label><label>Gestione turni<select id="settingsShiftMode"><option value="official">Turnazione ufficiale</option><option value="morning">Bypass: solo mattina</option><option value="afternoon">Bypass: solo pomeriggio</option></select></label><label>Valuta<select id="settingsCurrency"><option value="EUR">Euro (€)</option></select></label></article>
-            <article class="card settings-card"><p class="eyebrow">REGIME FISCALE</p><h3>Inquadramento e accantonamenti</h3><label>Anno di inizio attività<input id="settingsStartYear" type="number" min="1980" step="1"></label><label>Regime fiscale<select id="settingsFiscalRegime"><option value="flat">Forfettario</option><option value="ordinary">Ordinario</option></select></label><div id="settingsFiscalSummary" class="fiscal-summary" aria-live="polite"></div><label>Coefficiente di redditività (%)<input id="settingsProfitability" type="number" min="0" max="100" step="0.1"></label><label>Aliquota INPS (%)<input id="settingsInpsRate" type="number" min="0" max="100" step="0.01"></label><label>Contributo INPS fisso annuo (€)<input id="settingsInpsFixed" type="number" min="0" step="0.01"></label><p class="muted">Nel forfettario l’imposta sostitutiva è automatica: 5% nei primi 5 anni di attività, 15% dal 6° anno. Nel regime ordinario il Consuntivo non stima automaticamente l’IRPEF.</p><p class="muted">Carta, Contanti, Uber, FreeNow e ITTaxi entrano nella base imponibile. Solo gli incassi “Altro” restano esclusi.</p></article>
-            <article class="card settings-card second-driver-card"><p class="eyebrow">SECONDA GUIDA</p><h3>Reddito contrattualizzato</h3><label class="toggle-row"><span>Seconda guida attiva</span><input id="settingsSecondDriver" type="checkbox"></label><div id="settingsSecondDriverFields" class="settings-dependent"><label>Compenso mensile imponibile (€)<input id="settingsSecondDriverAmount" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Parte mensile in contanti - non imponibile (€)<input id="settingsSecondDriverCashAmount" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Anno assegnazioni<select id="settingsSecondDriverYear"></select></label><div><span class="settings-field-label">Mesi effettivamente assegnati</span><div id="secondDriverMonthGrid" class="month-assignment-grid"></div></div><div id="secondDriverAssignmentSummary" class="assignment-summary"></div></div><p class="muted">Nel Consuntivo entrambe le quote sono conteggiate solo per i mesi assegnati; la parte in contanti aumenta il disponibile ma non entra nell'imponibile.</p></article>
-            <article class="card settings-card data-settings-card"><p class="eyebrow">DATI</p><h3>Backup e ripristino</h3><p class="muted">Scarica una copia completa del profilo o importa un backup precedente.</p><div class="stack-actions"><button id="exportData" class="secondary" type="button">Esporta backup JSON</button><label class="file-button">Importa backup JSON<input id="importData" type="file" accept="application/json"></label><button id="loadDemo" class="text-btn danger" type="button">Carica dati dimostrativi</button><button id="deleteProfile" class="text-btn danger" type="button">Elimina questo profilo</button></div></article>
-            <article class="card settings-card reminder-settings-card"><p class="eyebrow">PROMEMORIA SPESE</p><h3>Scadenze pianificate</h3><label class="toggle-row"><span>Promemoria 5 giorni e 1 giorno prima</span><input id="settingsExpenseReminders" type="checkbox"></label><button id="enableExpenseNotifications" class="secondary" type="button">Attiva notifiche di sistema</button><p id="notificationStatus" class="muted"></p><p class="muted">I promemoria nell’app sono sempre verificati all’apertura. Le notifiche di sistema dipendono dai permessi del browser e, su iPhone, richiedono l’installazione dalla schermata Home.</p></article>
-          </div>
-        </section>
-      </main>
-    </div>
-
-    <nav class="bottom-nav" aria-label="Navigazione mobile">
-      <button class="nav-item active" data-view="dashboard"><span>⌂</span>Home</button><button class="nav-item" data-view="revenues"><span>↗</span>Incassi</button><button class="nav-item quick" id="mobileQuick" type="button"><span>＋</span></button><button class="nav-item" data-view="expenses"><span>↘</span>Spese</button><button class="nav-item" data-view="shifts"><span>◷</span>Ferie e Turni</button>
-    </nav>
-  </div>
-
-  <dialog id="entryDialog" class="modal">
-    <form id="entryForm" method="dialog">
-      <div class="modal-head"><div><p id="modalKicker" class="eyebrow">MOVIMENTO</p><h2 id="modalTitle">Nuovo incasso</h2></div><button id="closeModal" class="icon-btn" type="button" aria-label="Chiudi">×</button></div>
-      <input id="entryId" type="hidden"><input id="entryType" type="hidden">
-      <div id="entryFields" class="form-grid"></div>
-      <div class="modal-actions"><button id="deleteEntry" class="text-btn danger hidden" type="button">Elimina</button><span></span><button id="cancelModal" class="secondary" type="button">Annulla</button><button class="primary" type="submit">Salva</button></div>
-    </form>
-  </dialog>
-
-  <script src="shift-data.js"></script>
-  <script src="test-data.js"></script>
-  <script src="app.js"></script>
+</article>
+</section>
+<div class="dashboard-grid dashboard-analysis-grid">
+<article class="card dashboard-analysis-card"><div class="card-heading"><div><p class="eyebrow">COMPOSIZIONE</p><h3>Tipologie di incasso</h3></div><span class="pill" id="revenueTotalBadge"></span></div><div class="mix-chart" id="revenueMix"></div></article>
+<article class="card dashboard-analysis-card"><div class="card-heading"><div><p class="eyebrow">COMPOSIZIONE</p><h3>Tipologie di spesa</h3></div><span class="pill" id="expenseTotalBadge"></span></div><div class="mix-chart" id="expenseMix"></div></article>
+</div>
+</section>
+<section class="view" id="view-report">
+<div class="section-actions report-actions"><div><h2>Consuntivo fiscale</h2><p class="muted">Stima dell'accantonamento su ricavi taxi e reddito della seconda guida.</p></div><div class="report-export-actions"><button class="secondary" id="printSummaryReport" type="button">⇩ PDF sintetico mensile</button><button class="primary" id="printDetailedReport" type="button">⇩ PDF dettagliato mensile</button></div></div>
+<div class="card compact report-filter"><label>Anno<select id="reportYear"></select></label><label>Periodo<select id="reportMonth"><option value="all">Intero anno</option><option value="01">Gennaio</option><option value="02">Febbraio</option><option value="03">Marzo</option><option value="04">Aprile</option><option value="05">Maggio</option><option value="06">Giugno</option><option value="07">Luglio</option><option value="08">Agosto</option><option value="09">Settembre</option><option value="10">Ottobre</option><option value="11">Novembre</option><option value="12">Dicembre</option></select></label></div>
+<div class="report-hero" id="reportHero"></div>
+<div class="report-grid" id="reportBreakdown"></div>
+<article class="card formula-card"><div><p class="eyebrow">COME VIENE CALCOLATO</p><h3>Dal fatturato all'accantonamento</h3></div><div class="formula-steps" id="formulaSteps"></div><p class="legal-note">Stima gestionale basata sulle impostazioni del profilo: verifica importi e aliquote con il tuo consulente fiscale.</p></article>
+<section class="report-detail card" id="reportDetail"><div class="card-heading"><div><p class="eyebrow">DETTAGLIO DEL MESE</p><h3 id="reportDetailTitle">Movimenti del periodo</h3></div><span class="pill" id="reportDetailCount"></span></div><div id="reportDetailBody"></div></section>
+</section>
+<section class="view" id="view-settings">
+<div class="section-actions"><div><h2>Impostazioni</h2><p class="muted">Profilo, turnazione, ferie, promemoria e ipotesi di calcolo.</p></div><button class="primary" id="saveSettings" type="button">Salva modifiche</button></div>
+<div class="settings-grid">
+<article class="card settings-card"><p class="eyebrow">PROFILO E TURNI</p><h3>Dati personali</h3><label>Nome visualizzato<input id="settingsName" maxlength="50" type="text"/></label><div class="settings-inline-grid"><label>Nome<input autocomplete="given-name" id="settingsFirstName" maxlength="50" type="text"/></label><label>Cognome<input autocomplete="family-name" id="settingsLastName" maxlength="50" type="text"/></label></div><label>Codice fiscale<input autocapitalize="characters" id="settingsTaxCode" maxlength="16" minlength="16" pattern="[A-Za-z0-9]{16}" spellcheck="false" type="text"/></label><label>Attività / descrizione<input id="settingsBusiness" maxlength="80" placeholder="Es. Taxi Roma" type="text"/></label><label>Tipo licenza<select id="settingsLicenseType"><option value="ordinary">Ordinaria</option><option value="mu">MU</option></select></label><label>Numero di licenza<input id="settingsLicense" inputmode="numeric" min="1" placeholder="Es. 3570" step="1" type="number"/></label><label>Gestione turni<select id="settingsShiftMode"><option value="official">Turnazione ufficiale</option><option value="morning">Bypass: solo mattina</option><option value="afternoon">Bypass: solo pomeriggio</option></select></label><label>Valuta<select id="settingsCurrency"><option value="EUR">Euro (€)</option></select></label></article>
+<article class="card settings-card"><p class="eyebrow">REGIME FISCALE</p><h3>Inquadramento e accantonamenti</h3><label>Anno di inizio attività<input id="settingsStartYear" min="1980" step="1" type="number"/></label><label>Regime fiscale<select id="settingsFiscalRegime"><option value="flat">Forfettario</option><option value="ordinary">Ordinario</option></select></label><div aria-live="polite" class="fiscal-summary" id="settingsFiscalSummary"></div><label>Coefficiente di redditività (%)<input id="settingsProfitability" max="100" min="0" step="0.1" type="number"/></label><label>Aliquota INPS (%)<input id="settingsInpsRate" max="100" min="0" step="0.01" type="number"/></label><label>Contributo INPS fisso annuo (€)<input id="settingsInpsFixed" min="0" step="0.01" type="number"/></label><p class="muted">Nel forfettario l’imposta sostitutiva è automatica: 5% nei primi 5 anni di attività, 15% dal 6° anno. Nel regime ordinario il Consuntivo non stima automaticamente l’IRPEF.</p><p class="muted">Carta, Contanti, Uber, FreeNow e ITTaxi entrano nella base imponibile. Solo gli incassi “Altro” restano esclusi.</p></article>
+<article class="card settings-card second-driver-card"><p class="eyebrow">SECONDA GUIDA</p><h3>Reddito contrattualizzato</h3><label class="toggle-row"><span>Seconda guida attiva</span><input id="settingsSecondDriver" type="checkbox"/></label><div class="settings-dependent" id="settingsSecondDriverFields"><label>Compenso mensile imponibile (€)<input id="settingsSecondDriverAmount" inputmode="decimal" min="0" step="0.01" type="number"/></label><label>Parte mensile in contanti - non imponibile (€)<input id="settingsSecondDriverCashAmount" inputmode="decimal" min="0" step="0.01" type="number"/></label><label>Anno assegnazioni<select id="settingsSecondDriverYear"></select></label><div><span class="settings-field-label">Mesi effettivamente assegnati</span><div class="month-assignment-grid" id="secondDriverMonthGrid"></div></div><div class="assignment-summary" id="secondDriverAssignmentSummary"></div></div><p class="muted">Nel Consuntivo entrambe le quote sono conteggiate solo per i mesi assegnati; la parte in contanti aumenta il disponibile ma non entra nell'imponibile.</p></article><article class="card settings-card holiday-settings-card">
+<div class="settings-card-heading">
+<div><p class="eyebrow">FERIE</p><h3>Periodi aggiuntivi</h3></div>
+<button class="primary compact-action" id="addHoliday" type="button">＋ Aggiungi</button>
+</div>
+<p class="muted">Inserisci o modifica le ferie personali. I riposi obbligatori restano sincronizzati automaticamente con la licenza e sono già visibili nella Home.</p>
+<div class="holiday-settings-summary" id="holidaySummary"></div>
+<div class="holiday-list compact-holiday-list" id="holidayList"></div>
+<div class="empty hidden" id="holidayEmpty"></div>
+</article>
+<article class="card settings-card data-settings-card"><p class="eyebrow">DATI</p><h3>Backup e ripristino</h3><p class="muted">Scarica una copia completa del profilo o importa un backup precedente.</p><div class="stack-actions"><button class="secondary" id="exportData" type="button">Esporta backup JSON</button><label class="file-button">Importa backup JSON<input accept="application/json" id="importData" type="file"/></label><button class="text-btn danger" id="loadDemo" type="button">Carica dati dimostrativi</button><button class="text-btn danger" id="deleteProfile" type="button">Elimina questo profilo</button></div></article>
+<article class="card settings-card reminder-settings-card"><p class="eyebrow">PROMEMORIA SPESE</p><h3>Scadenze pianificate</h3><label class="toggle-row"><span>Promemoria 5 giorni e 1 giorno prima</span><input id="settingsExpenseReminders" type="checkbox"/></label><button class="secondary" id="enableExpenseNotifications" type="button">Attiva notifiche di sistema</button><p class="muted" id="notificationStatus"></p><p class="muted">I promemoria nell’app sono sempre verificati all’apertura. Le notifiche di sistema dipendono dai permessi del browser e, su iPhone, richiedono l’installazione dalla schermata Home.</p></article>
+</div>
+</section>
+</main>
+</div>
+<nav aria-label="Navigazione mobile" class="bottom-nav"><button class="nav-item active" data-view="dashboard" type="button"><span>⌂</span>Home</button><button class="nav-item" data-view="report" type="button"><span>▤</span>Consuntivo</button><button aria-label="Nuovo incasso" class="nav-item quick quick-revenue" id="mobileQuickRevenue" type="button"><span>＋</span><b>Incasso</b></button><button aria-label="Nuova spesa" class="nav-item quick quick-expense" id="mobileQuickExpense" type="button"><span>−</span><b>Spesa</b></button><button class="nav-item" data-view="settings" type="button"><span>⚙</span>Impostazioni</button></nav>
+</div>
+<dialog class="modal" id="entryDialog">
+<form id="entryForm" method="dialog">
+<div class="modal-head"><div><p class="eyebrow" id="modalKicker">MOVIMENTO</p><h2 id="modalTitle">Nuovo incasso</h2></div><button aria-label="Chiudi" class="icon-btn" id="closeModal" type="button">×</button></div>
+<input id="entryId" type="hidden"/><input id="entryType" type="hidden"/>
+<div class="form-grid" id="entryFields"></div>
+<div class="modal-actions"><button class="text-btn danger hidden" id="deleteEntry" type="button">Elimina</button><span></span><button class="secondary" id="cancelModal" type="button">Annulla</button><button class="primary" type="submit">Salva</button></div>
+</form>
+</dialog>
+<script src="shift-data.js"></script>
+<script src="test-data.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

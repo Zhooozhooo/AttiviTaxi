@@ -2,8 +2,8 @@
 
 1. Aprire il repository `AttiviTaxi` su GitHub.
 2. In **Code**, caricare tutti i file di questa cartella nella root e confermare la sostituzione dei file omonimi.
-3. Creare il commit con messaggio `AttiviTaxi 4.4.0 - Home essenziale e vista annuale per mese` sul branch `main`.
-4. Aprire **Actions** e attendere il segno verde di `pages build and deployment`.
-5. Ricaricare il sito. Se appare ancora la versione precedente, chiudere e riaprire Safari oppure cancellare i dati del sito per aggiornare la cache offline.
+3. Creare il commit con messaggio `AttiviTaxi 4.5.0 - architettura unificata` sul branch `main`.
+4. Attendere il workflow **pages build and deployment** con esito verde.
+5. Aprire il sito e ricaricare una volta; la nuova cache PWA sostituisce la versione precedente.
 
-I dati già memorizzati dal sito precedente non vengono cancellati dai file pubblicati, ma questa versione usa un archivio account separato. Dopo la registrazione è possibile importare un backup JSON creato nella sezione Impostazioni.
+Non caricare lo ZIP direttamente: estrarlo e caricare i file contenuti.

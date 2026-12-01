@@ -1,5 +1,5 @@
-const CACHE='attivitaxi-v4.4.0';
-const ASSETS=['./','./index.html','./styles.css','./shift-data.js','./test-data.js','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./logo-attivitaxi.png','./Esecutiva_Determina_QG_2926_2025con_turni_completi.pdf'];
+const CACHE='attivitaxi-v4.5.0';
+const ASSETS=['./','./index.html','./styles.css','./shift-data.js','./test-data.js','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./logo-attivitaxi.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
