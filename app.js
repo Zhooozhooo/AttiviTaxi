@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '4.6.0';
+  const APP_VERSION = '4.7.0';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -21,6 +21,12 @@
     artisan:{label:'Artigiani',minimumContribution:4521.36,rate:24},
     merchant:{label:'Commercianti',minimumContribution:4611.64,rate:24.48}
   };
+  const IRPEF_2026 = [
+    {limit:28000,rate:23},
+    {limit:50000,rate:33},
+    {limit:Infinity,rate:43}
+  ];
+  const REGISTER_TEMPLATE_URL = window.ATTIVITAXI_REGISTER_TEMPLATE || new URL('registro-corrispettivi-template.png', window.location.href).href;
   const revenueShiftOptions = ['Mattina 1','Mattina 2','Intermedio','Pomeriggio 1','Pomeriggio 2','Seminotte','Notte','Mattina fissa','Pomeriggio fissa','Turno rosa','Turno spezzato','Mattina','Pomeriggio','Altro'];
   const revenueMethods = {
     card:{label:'Carta',fee:0,traced:true,taxable:true},
@@ -90,7 +96,7 @@
     return {
       version: APP_VERSION,
       revenues: [], expenses: [], holidays: [], reminderLog:{},
-       settings: {name, firstName:'', lastName:'', taxCode:'', business:'', currency:'EUR', license:'', licenseType:'ordinary', shiftMode:'official', secondDriver:false, secondDriverAmount:0, secondDriverAssignments:{}, startYear:Number(currentYear), fiscalRegime:'flat', taxRateFirst:5, taxRateAfter:15, profitability:67, inpsManagement:'artisan', inpsReduction35:true, expenseReminders:true}
+       settings: {name, firstName:'', lastName:'', taxCode:'', vatNumber:'', address:'', business:'', currency:'EUR', license:'', licenseType:'ordinary', shiftMode:'official', secondDriver:false, secondDriverAmount:0, secondDriverAssignments:{}, startYear:Number(currentYear), fiscalRegime:'flat', taxRateFirst:5, taxRateAfter:15, profitability:67, inpsManagement:'artisan', inpsReduction35:true, ordinaryExpenseDeductibility:100, ordinaryOtherCosts:0, ordinaryOtherDeductions:0, ordinaryTaxCredits:0, regionalSurtaxRate:0, municipalSurtaxRate:0, expenseReminders:true}
     };
   }
   function migrateV30Data(data,name='') {
@@ -202,7 +208,7 @@
     return activityYearFor(year,startYear)<=5?5:15;
   }
   function fiscalSummary(regime,startYear,year=Number(currentYear)) {
-    if(regime==='ordinary') return '<strong>Regime ordinario</strong><span>Il Consuntivo calcola l’INPS ma non applica automaticamente l’IRPEF, che dipende dalla situazione fiscale complessiva.</span>';
+    if(regime==='ordinary') return '<strong>Regime ordinario selezionato</strong><span>Il Consuntivo stima INPS, IRPEF progressiva e addizionali usando costi, oneri, crediti e aliquote configurati. Il risultato deve essere verificato con il commercialista.</span>';
     const activityYear=activityYearFor(year,startYear),rate=automaticFlatTaxRate(year,startYear);
     return `<strong>Forfettario · aliquota automatica ${pct(rate)}</strong><span>Anno ${activityYear} di attività: ${activityYear<=5?'aliquota start-up del 5%':'aliquota ordinaria del 15%'}.</span>`;
   }
@@ -401,12 +407,13 @@
     const d = totals(dashPeriod,value);
     $('#revenueTotalBadge').textContent = money(d.revenueTotal);
     $('#expenseTotalBadge').textContent = money(d.expenseTotal);
-    const revenueTypes=[['Carta',d.card,0],['Contanti',d.cash,0],['Uber',d.uber,7],['FreeNow',d.freenow,10.4],['ITTaxi',d.ittaxi,0],['Altro',d.other,0]].filter(x=>x[1]>0);
-    const revenueTypeRows=revenueTypes.map(([label,amount,fee],index)=>{const share=d.revenueTotal?amount/d.revenueTotal*100:0;return `<div class="type-row"><i class="type-dot type-color-${index%8}"></i><span>${label}${fee?` <small>fee ${fee}%</small>`:''}</span><div class="type-track"><i class="type-fill type-color-${index%8}" style="width:${share}%"></i></div><strong>${pct(share)}</strong><b>${money(amount)}</b></div>`;}).join('');
+    const revenueCounts=d.revenues.reduce((counts,item)=>{counts[item.method]=(counts[item.method]||0)+1;return counts;},{});
+    const revenueTypes=[['card','Carta',d.card,0],['cash','Contanti',d.cash,0],['uber','Uber',d.uber,7],['freenow','FreeNow',d.freenow,10.4],['ittaxi','ITTaxi',d.ittaxi,0],['other','Altro',d.other,0]].filter(x=>x[2]>0);
+    const revenueTypeRows=revenueTypes.map(([method,label,amount,fee],index)=>{const share=d.revenueTotal?amount/d.revenueTotal*100:0,count=revenueCounts[method]||0;return `<div class="type-row"><i class="type-dot type-color-${index%8}"></i><span>${label} <em class="type-counter">${count}</em>${fee?` <small>fee ${fee}%</small>`:''}</span><div class="type-track"><i class="type-fill type-color-${index%8}" style="width:${share}%"></i></div><strong>${pct(share)}</strong><b>${money(amount)}</b></div>`;}).join('');
     const feeTypes=Object.entries(d.feeByMethod).filter(([,amount])=>amount>0).sort((a,b)=>b[1]-a[1]);
-    const feeTypeRows=feeTypes.map(([method,amount],index)=>{const meta=revenueMethod(method),share=d.platformFees?amount/d.platformFees*100:0;return `<div class="type-row fee-type-row"><i class="type-dot fee-color-${index%4}"></i><span>${esc(meta.label)} <small>fee ${meta.fee}%</small></span><div class="type-track"><i class="type-fill fee-color-${index%4}" style="width:${share}%"></i></div><strong>${pct(share)}</strong><b>${money(amount)}</b></div>`;}).join('');
-    const expenseTypes=new Map(); d.expenses.forEach(x=>expenseTypes.set(x.category||'Altro',(expenseTypes.get(x.category||'Altro')||0)+Number(x.amount)));
-    const expenseRows=[...expenseTypes.entries()].sort((a,b)=>b[1]-a[1]).map(([label,amount],index)=>{const share=d.expenseTotal?amount/d.expenseTotal*100:0;return `<div class="type-row"><i class="type-dot expense-color-${index%6}"></i><span>${esc(label)}</span><div class="type-track"><i class="type-fill expense-color-${index%6}" style="width:${share}%"></i></div><strong>${pct(share)}</strong><b>${money(amount)}</b></div>`;}).join('');
+    const feeTypeRows=feeTypes.map(([method,amount],index)=>{const meta=revenueMethod(method),share=d.platformFees?amount/d.platformFees*100:0,count=revenueCounts[method]||0;return `<div class="type-row fee-type-row"><i class="type-dot fee-color-${index%4}"></i><span>${esc(meta.label)} <em class="type-counter">${count}</em> <small>fee ${meta.fee}%</small></span><div class="type-track"><i class="type-fill fee-color-${index%4}" style="width:${share}%"></i></div><strong>${pct(share)}</strong><b>${money(amount)}</b></div>`;}).join('');
+    const expenseTypes=new Map(); d.expenses.forEach(x=>{const key=x.category||'Altro',entry=expenseTypes.get(key)||{amount:0,count:0};entry.amount+=Number(x.amount);entry.count+=1;expenseTypes.set(key,entry);});
+    const expenseRows=[...expenseTypes.entries()].sort((a,b)=>b[1].amount-a[1].amount).map(([label,entry],index)=>{const share=d.expenseTotal?entry.amount/d.expenseTotal*100:0;return `<div class="type-row"><i class="type-dot expense-color-${index%6}"></i><span>${esc(label)} <em class="type-counter">${entry.count}</em></span><div class="type-track"><i class="type-fill expense-color-${index%6}" style="width:${share}%"></i></div><strong>${pct(share)}</strong><b>${money(entry.amount)}</b></div>`;}).join('');
     $('#revenueMix').innerHTML = `<div class="mix-section"><span class="mix-section-title">Split incassi per tipologia</span>${revenueTypeRows||'<div class="mix-empty">Nessun incasso nel periodo selezionato.</div>'}</div><div class="mix-section fee-mix-section"><span class="mix-section-title">Split fee per tipologia</span>${feeTypeRows||'<div class="mix-empty">Nessuna fee nel periodo selezionato.</div>'}<div class="fee-summary"><span>Totale fee pagate</span><strong>${money(d.platformFees)}</strong></div></div>`;
     $('#expenseMix').innerHTML = `<div class="mix-section">${expenseRows||'<div class="mix-empty">Nessuna spesa pagata nel periodo selezionato.</div>'}</div>`;
     $('#revenueCompositionCard').classList.toggle('hidden',homeTypeFilter==='expenses');
@@ -644,6 +651,24 @@
     const reduction=settings.inpsReduction35!==false, factor=reduction?INPS_2026.reductionFactor:1;
     return {management,parameters,annualIncome,ordinaryAnnual,factor,reduction,amount:ordinaryAnnual*factor*months/12,belowMinimum:annualIncome<INPS_2026.minimumIncome,aboveFirstBand:annualIncome>INPS_2026.firstBandLimit};
   }
+  function calculateIrpef2026(annualTaxableBase) {
+    const base=Math.max(0,Number(annualTaxableBase)||0); let tax=0,lower=0;
+    IRPEF_2026.forEach(band=>{if(base<=lower)return;const taxable=Math.min(base,band.limit)-lower;tax+=Math.max(0,taxable)*band.rate/100;lower=band.limit;});
+    return tax;
+  }
+  function ordinaryFiscalInputs(data,filter,settings,grossBase) {
+    const months=filter.months,periodFactor=months/12,deductibility=Math.min(100,Math.max(0,Number(settings.ordinaryExpenseDeductibility??100)))/100;
+    const eligibleRecorded=data.expenses.filter(x=>!['F24 Inps','F24 Irpef'].includes(x.category)).reduce((sum,x)=>sum+Number(x.amount||0),0);
+    const deductibleRecorded=eligibleRecorded*deductibility,otherCosts=Math.max(0,Number(settings.ordinaryOtherCosts)||0)*periodFactor;
+    const businessIncome=Math.max(0,grossBase-deductibleRecorded-data.platformFees-otherCosts);
+    const inpsCalculation=calculateInps2026(businessIncome,months,settings),inps=inpsCalculation.amount;
+    const otherDeductions=Math.max(0,Number(settings.ordinaryOtherDeductions)||0)*periodFactor;
+    const taxableAfterDeductions=Math.max(0,businessIncome-inps-otherDeductions),annualTaxable=taxableAfterDeductions/periodFactor;
+    const grossIrpef=calculateIrpef2026(annualTaxable)*periodFactor,credits=Math.max(0,Number(settings.ordinaryTaxCredits)||0)*periodFactor;
+    const netIrpef=Math.max(0,grossIrpef-credits),regionalRate=Math.max(0,Number(settings.regionalSurtaxRate)||0),municipalRate=Math.max(0,Number(settings.municipalSurtaxRate)||0);
+    const regional=annualTaxable*regionalRate/100*periodFactor,municipal=annualTaxable*municipalRate/100*periodFactor;
+    return {deductibility,eligibleRecorded,deductibleRecorded,otherCosts,businessIncome,inpsCalculation,inps,otherDeductions,taxableAfterDeductions,annualTaxable,grossIrpef,credits,netIrpef,regionalRate,municipalRate,regional,municipal,tax:netIrpef+regional+municipal};
+  }
   function populateReportYears() {
     const years = new Set([currentYear]);
     state.revenues.forEach(x=>years.add(x.date.slice(0,4))); state.expenses.forEach(x=>years.add(x.date.slice(0,4)));
@@ -658,40 +683,61 @@
     const effectiveTaxRate=isFlat?automaticFlatTaxRate(reportYear,s.startYear||reportYear):0;
     const secondDriver=secondDriverForReport(f), totalIncome=d.netRevenue+secondDriver.income;
     const grossBase=d.taxableRevenue+secondDriver.taxableIncome;
-    const taxableBase=isFlat?grossBase*Number(s.profitability)/100:Math.max(0,grossBase-d.expenseTotal);
-    const inpsCalculation=calculateInps2026(taxableBase,f.months,s), inps=inpsCalculation.amount;
-    const afterInps=Math.max(0,taxableBase-inps);
-    const tax=isFlat?afterInps*effectiveTaxRate/100:0;
-    const reserve=inps+tax, net=totalIncome-d.expenseTotal-reserve;
-    const fiscalCopy=isFlat?'INPS e imposta sostitutiva calcolati sul reddito d’impresa forfettario.':'Regime ordinario: l’accantonamento include solo l’INPS; IRPEF, addizionali e deduzioni non sono stimate automaticamente.';
-    const inpsStatus=`${inpsCalculation.parameters.label} · ${pct(inpsCalculation.parameters.rate)}${inpsCalculation.reduction?' · riduzione 35%':''}`;
-    $('#reportHero').innerHTML=`<div class="report-hero-main"><p class="eyebrow">ACCANTONAMENTO STIMATO · ${esc(f.label).toUpperCase()}</p><h3>${money(reserve)}</h3><p>${fiscalCopy} Disponibile stimato ${isFlat?'dopo fee, costi e accantonamento':'prima dell’IRPEF'}: <strong>${money(net)}</strong>.</p></div><div class="report-reserve-split"><div><span>Costo INPS</span><strong>${money(inps)}</strong><small>${inpsStatus}</small></div><div><span>${isFlat?'Imposta sostitutiva':'IRPEF e addizionali'}</span><strong>${isFlat?money(tax):'Da calcolare'}</strong><small>${isFlat?`${pct(effectiveTaxRate)} · anno ${activityYear} di attività`:'Non incluse nella stima'}</small></div></div>${inpsCalculation.belowMinimum?'<p class="report-inps-warning">Reddito annualizzato sotto il minimale: la riduzione può incidere sui mesi contributivi accreditati. Verifica la posizione con INPS o consulente.</p>':''}${inpsCalculation.aboveFirstBand?'<p class="report-inps-warning">Oltre 56.224 € è applicato l’aumento di un punto percentuale previsto per la fascia successiva.</p>':''}`;
-    const assignmentText=!s.secondDriver?'Non attiva nelle impostazioni':secondDriver.count?`${secondDriver.count} ${secondDriver.count===1?'mese assegnato':'mesi assegnati'}`:f.type==='month'?'Mese non assegnato':'Nessun mese assegnato nell’anno';
-    $('#reportBreakdown').innerHTML=`<div class="report-card"><span>Ricavi Totali</span><strong>${money(d.taxableRevenue)}</strong><small>Tutti i ricavi eccetto “Altro”</small></div><div class="report-card"><span>Altri Ricavi</span><strong>${money(d.other)}</strong><small>Esclusi dalla base imponibile</small></div><div class="report-card"><span>Fee Piattaforme</span><strong>− ${money(d.platformFees)}</strong><small>Uber 7% · FreeNow 10,4%</small></div><div class="report-card"><span>Seconda guida</span><strong>${money(secondDriver.taxableIncome)}</strong><small>${assignmentText}${secondDriver.count?' · incluso nella base':''}</small></div>`;
-    const inpsFormula=inpsCalculation.belowMinimum?`contributo minimo ${money(inpsCalculation.parameters.minimumContribution)}`:`${money(inpsCalculation.parameters.minimumContribution)} + (reddito INPS − ${money(INPS_2026.minimumIncome)}) × ${pct(inpsCalculation.parameters.rate)}`;
-    $('#formulaSteps').innerHTML=isFlat?`<div class="formula-step"><i>1</i><span>Ricavi imponibili (tutti eccetto “Altro” + seconda guida)</span><strong>${money(grossBase)}</strong></div><div class="formula-step"><i>2</i><span>Reddito INPS: ricavi × coefficiente ${pct(s.profitability)}</span><strong>${money(taxableBase)}</strong></div><div class="formula-step"><i>3</i><span>INPS 2026: ${inpsFormula}${inpsCalculation.reduction?' × 65%':''} · quota del periodo</span><strong>− ${money(inps)}</strong></div><div class="formula-step"><i>4</i><span>Base dopo deduzione INPS</span><strong>${money(afterInps)}</strong></div><div class="formula-step"><i>5</i><span>Imposta sostitutiva ${pct(effectiveTaxRate)} (anno ${activityYear})</span><strong>${money(tax)}</strong></div>`:`<div class="formula-step"><i>1</i><span>Ricavi imponibili</span><strong>${money(grossBase)}</strong></div><div class="formula-step"><i>2</i><span>Base INPS provvisoria (ricavi − spese registrate)</span><strong>${money(taxableBase)}</strong></div><div class="formula-step"><i>3</i><span>INPS 2026 · ${inpsStatus}</span><strong>− ${money(inps)}</strong></div><div class="formula-step"><i>4</i><span>IRPEF e addizionali</span><strong>Non stimate</strong></div><div class="formula-step"><i>5</i><span>Disponibile prima dell’IRPEF</span><strong>${money(net)}</strong></div>`;
-    renderReportDetail(f,d,secondDriver,reserve,net,isFlat);
+    let taxableBase,inpsCalculation,inps,tax,reserve,net,breakdown,steps,reserveCards;
+    if(isFlat) {
+      taxableBase=grossBase*Number(s.profitability)/100;
+      inpsCalculation=calculateInps2026(taxableBase,f.months,s); inps=inpsCalculation.amount;
+      const afterInps=Math.max(0,taxableBase-inps); tax=afterInps*effectiveTaxRate/100; reserve=inps+tax; net=totalIncome-d.expenseTotal-reserve;
+      reserveCards=`<div><span>Contributi INPS stimati</span><strong>${money(inps)}</strong><small>${inpsCalculation.parameters.label} · ${pct(inpsCalculation.parameters.rate)}${inpsCalculation.reduction?' · riduzione 35%':''}</small></div><div><span>Imposta sostitutiva stimata</span><strong>${money(tax)}</strong><small>${pct(effectiveTaxRate)} · anno ${activityYear} di attività</small></div>`;
+      breakdown=`<div class="report-card"><span>Ricavi imponibili</span><strong>${money(d.taxableRevenue)}</strong><small>Tutti gli incassi eccetto “Altro”</small></div><div class="report-card"><span>Altri incassi</span><strong>${money(d.other)}</strong><small>Esclusi dalla base imponibile</small></div><div class="report-card"><span>Fee piattaforma</span><strong>− ${money(d.platformFees)}</strong><small>Uber 7% · FreeNow 10,4%</small></div><div class="report-card"><span>Seconda guida</span><strong>${money(secondDriver.taxableIncome)}</strong><small>${!s.secondDriver?'Non attiva':secondDriver.count?`${secondDriver.count} ${secondDriver.count===1?'mese assegnato':'mesi assegnati'} · incluso nella base`:f.type==='month'?'Mese non assegnato':'Nessun mese assegnato'}</small></div>`;
+      const inpsFormula=inpsCalculation.belowMinimum?`contributo minimo ${money(inpsCalculation.parameters.minimumContribution)}`:`${money(inpsCalculation.parameters.minimumContribution)} + (reddito INPS − ${money(INPS_2026.minimumIncome)}) × ${pct(inpsCalculation.parameters.rate)}`;
+      steps=`<div class="formula-step"><i>1</i><span>Incassi imponibili + seconda guida</span><strong>${money(grossBase)}</strong></div><div class="formula-step"><i>2</i><span>Reddito forfettario: ricavi × coefficiente ${pct(s.profitability)}</span><strong>${money(taxableBase)}</strong></div><div class="formula-step"><i>3</i><span>INPS 2026: ${inpsFormula}${inpsCalculation.reduction?' × 65%':''} · quota del periodo</span><strong>− ${money(inps)}</strong></div><div class="formula-step"><i>4</i><span>Base dopo deduzione INPS</span><strong>${money(afterInps)}</strong></div><div class="formula-step"><i>5</i><span>Imposta sostitutiva ${pct(effectiveTaxRate)} (anno ${activityYear})</span><strong>${money(tax)}</strong></div>`;
+    } else {
+      const ordinary=ordinaryFiscalInputs(d,f,s,grossBase); taxableBase=ordinary.taxableAfterDeductions; inpsCalculation=ordinary.inpsCalculation; inps=ordinary.inps; tax=ordinary.tax; reserve=inps+tax; net=totalIncome-d.expenseTotal-reserve;
+      reserveCards=`<div><span>Contributi INPS stimati</span><strong>${money(inps)}</strong><small>${inpsCalculation.parameters.label} · ${pct(inpsCalculation.parameters.rate)}${inpsCalculation.reduction?' · riduzione 35%':''}</small></div><div><span>IRPEF netta stimata</span><strong>${money(ordinary.netIrpef)}</strong><small>Scaglioni 2026 23% · 33% · 43%; crediti ${money(ordinary.credits)}</small></div><div><span>Addizionali stimate</span><strong>${money(ordinary.regional+ordinary.municipal)}</strong><small>Regionale ${pct(ordinary.regionalRate)} · comunale ${pct(ordinary.municipalRate)}</small></div>`;
+      breakdown=`<div class="report-card"><span>Ricavi imponibili</span><strong>${money(grossBase)}</strong><small>Taxi + seconda guida</small></div><div class="report-card"><span>Costi deducibili stimati</span><strong>− ${money(ordinary.deductibleRecorded+d.platformFees+ordinary.otherCosts)}</strong><small>Spese registrate ${pct(ordinary.deductibility*100)} + fee + altri costi</small></div><div class="report-card"><span>Reddito d’impresa stimato</span><strong>${money(ordinary.businessIncome)}</strong><small>Base per la stima INPS</small></div><div class="report-card"><span>Base IRPEF stimata</span><strong>${money(ordinary.taxableAfterDeductions)}</strong><small>Dopo INPS e altri oneri deducibili</small></div>`;
+      steps=`<div class="formula-step"><i>1</i><span>Ricavi imponibili + seconda guida</span><strong>${money(grossBase)}</strong></div><div class="formula-step"><i>2</i><span>Spese deducibili registrate (${pct(ordinary.deductibility*100)})</span><strong>− ${money(ordinary.deductibleRecorded)}</strong></div><div class="formula-step"><i>3</i><span>Fee piattaforma + altri costi deducibili del periodo</span><strong>− ${money(d.platformFees+ordinary.otherCosts)}</strong></div><div class="formula-step"><i>4</i><span>Reddito d’impresa stimato</span><strong>${money(ordinary.businessIncome)}</strong></div><div class="formula-step"><i>5</i><span>INPS 2026 deducibile</span><strong>− ${money(inps)}</strong></div><div class="formula-step"><i>6</i><span>Altri oneri deducibili del periodo</span><strong>− ${money(ordinary.otherDeductions)}</strong></div><div class="formula-step"><i>7</i><span>Base IRPEF stimata (annualizzata ${money(ordinary.annualTaxable)})</span><strong>${money(ordinary.taxableAfterDeductions)}</strong></div><div class="formula-step"><i>8</i><span>IRPEF progressiva netta + addizionali</span><strong>${money(tax)}</strong></div>`;
+    }
+    const regimeLabel=isFlat?`FORFETTARIO · ${pct(effectiveTaxRate)}`:'ORDINARIO · IRPEF PROGRESSIVA';
+    $('#reportHero').innerHTML=`<div class="report-regime-banner ${isFlat?'flat':'ordinary'}"><span>Regime selezionato</span><strong>${regimeLabel}</strong></div><div class="report-hero-main"><p class="eyebrow">ACCANTONAMENTO STIMATO · ${esc(f.label).toUpperCase()}</p><h3>${money(reserve)}</h3><p>Stima orientativa da verificare con il commercialista. Disponibile gestionale stimato dopo fee, spese pagate e accantonamento: <strong>${money(net)}</strong>.</p></div><div class="report-reserve-split ${isFlat?'':'ordinary'}">${reserveCards}</div><p class="report-verification-note"><strong>Non usare questo importo come dato fiscale definitivo.</strong> Regime, deducibilità, detrazioni, addizionali, acconti e situazione personale possono modificare il risultato.</p>${inpsCalculation.belowMinimum?'<p class="report-inps-warning">Reddito annualizzato sotto il minimale: la riduzione può incidere sui mesi contributivi accreditati. Verifica la posizione con INPS o commercialista.</p>':''}${inpsCalculation.aboveFirstBand?'<p class="report-inps-warning">Oltre 56.224 € è applicato l’aumento di un punto percentuale previsto per la fascia successiva.</p>':''}`;
+    $('#reportBreakdown').innerHTML=breakdown;
+    $('#formulaSteps').innerHTML=steps;
   }
-  function renderReportDetail(filter,data,secondDriver,reserve,net,isFlat) {
-    const revenues=[...data.revenues].sort((a,b)=>a.date.localeCompare(b.date));
-    const expenses=[...data.expenses].sort((a,b)=>a.date.localeCompare(b.date));
-    $('#reportDetailTitle').textContent=filter.type==='month'?`Movimenti di ${filter.label}`:'Seleziona un mese per l’esportazione dettagliata';
-    $('#reportDetailCount').textContent=`${revenues.length+expenses.length} movimenti`;
-    const revenueRows=revenues.length?revenues.map(r=>{const method=revenueMethod(r.method),fee=Number(r.amount)*method.fee/100;return `<tr><td>${dateLabel(r.date)}</td><td>${esc(r.shift||'Non indicato')}</td><td>${esc(r.note||'—')}</td><td>${method.label}${fee?` · fee ${money(fee)}`:''}</td><td class="num">${money(r.amount)}</td></tr>`;}).join(''):'<tr><td colspan="5" class="muted">Nessun incasso nel mese.</td></tr>';
-    const expenseRows=expenses.length?expenses.map(x=>`<tr><td>${dateLabel(x.date)}</td><td>${esc(x.category||'Spesa')}</td><td>${esc(x.note||'—')}</td><td>${x.status==='planned'?'Pianificata':'Pagata'} · ${x.method==='card'?'Carta':'Contanti'}</td><td class="num">${money(x.amount)}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">Nessuna spesa pagata nel mese.</td></tr>';
-    $('#reportDetailBody').innerHTML=`<div class="detail-summary"><div><span>Incassi taxi lordi</span><strong>${money(data.revenueTotal)}</strong><small>Fee ${money(data.platformFees)}</small></div><div><span>Seconda guida</span><strong>${money(secondDriver.taxableIncome)}</strong></div><div><span>Spese pagate</span><strong>${money(data.expenseTotal)}</strong></div><div><span>Accantonamento</span><strong>${money(reserve)}</strong></div><div><span>${isFlat?'Disponibile stimato':'Disponibile prima IRPEF'}</span><strong>${money(net)}</strong></div></div><div class="detail-table-block"><h4>Incassi</h4><div class="table-wrap"><table><thead><tr><th>Data</th><th>Turno</th><th>Note</th><th>Tipologia</th><th class="num">Importo lordo</th></tr></thead><tbody>${revenueRows}</tbody></table></div></div><div class="detail-table-block"><h4>Spese pagate</h4><div class="table-wrap"><table><thead><tr><th>Data</th><th>Categoria</th><th>Note</th><th>Stato e metodo</th><th class="num">Importo</th></tr></thead><tbody>${expenseRows}</tbody></table></div></div>`;
+
+  function registerProfileLines() {
+    const s=state.settings,name=[s.firstName,s.lastName].filter(Boolean).join(' ')||s.name||'';
+    return [name,s.address||'',s.taxCode?`C.F. ${s.taxCode}`:'',s.vatNumber?`P. IVA ${s.vatNumber}`:''].filter(Boolean);
+  }
+  function registerDayData(year,month,day) {
+    const iso=`${year}-${pad(month)}-${pad(day)}`,revenues=state.revenues.filter(x=>x.date===iso),total=revenues.reduce((sum,x)=>sum+Number(x.amount||0),0),counts={};
+    revenues.forEach(x=>{const label=revenueMethod(x.method).label;counts[label]=(counts[label]||0)+1;});
+    const absences=holidaysForDate(iso),mandatory=absences.find(x=>x.locked),personal=absences.find(x=>!x.locked);
+    let note='';
+    if(revenues.length) { note=Object.entries(counts).map(([label,count])=>`${label} ${count}`).join(' · '); if(counts.Uber||counts.FreeNow)note+=' · Uber/FreeNow lordi'; }
+    else if(iso<=today) note=mandatory?'Riposo imposto':personal?'Ferie':'Riposo';
+    return {iso,total,note,hasValue:revenues.length>0||iso<=today};
+  }
+  function registerPageMarkup(year,month,pageNumber) {
+    const days=new Date(year,month,0,12).getDate(),rows=[];
+    for(let day=1;day<=31;day++) {
+      const data=day<=days?registerDayData(year,month,day):null,top=44.79+(day-1)*6.44;
+      rows.push(`<span class="register-amount" style="top:${top}mm">${data?.hasValue?data.total.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2}):''}</span><span class="register-note" style="top:${top}mm">${data?esc(data.note):''}</span>`);
+    }
+    const total=state.revenues.filter(x=>x.date.startsWith(`${year}-${pad(month)}`)).reduce((sum,x)=>sum+Number(x.amount||0),0);
+    const identity=registerProfileLines().map(esc).join('<br>');
+    return `<section class="register-page"><img src="${REGISTER_TEMPLATE_URL}" alt="Modulo registro corrispettivi"><div class="register-identity">${identity||'Dati anagrafici non disponibili'}</div><span class="register-check">✓</span><span class="register-year">${year}</span><span class="register-month">${esc(monthNames[month-1].toUpperCase())}</span><span class="register-page-number">PAG. ${pad(pageNumber)}</span>${rows.join('')}<span class="register-total">${total.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></section>`;
+  }
+  function exportTurnoverRegister() {
+    const filter=reportFilter(),year=Number(String(filter.value).slice(0,4)),months=filter.type==='month'?[Number(filter.value.slice(5,7))]:Array.from({length:12},(_,index)=>index+1),popup=window.open('','_blank');
+    if(!popup)return toast('Consenti l’apertura della finestra di esportazione.');
+    const pages=months.map((month,index)=>registerPageMarkup(year,month,index+1)).join('');
+    const title=filter.type==='month'?`Registro corrispettivi ${filter.label}`:`Registro corrispettivi ${year}`;
+    popup.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:0}*{box-sizing:border-box}html,body{margin:0;background:#d9dde4;font-family:Arial,sans-serif}.register-page{position:relative;width:210mm;height:297mm;margin:8mm auto;background:#fff;overflow:hidden;page-break-after:always}.register-page:last-child{page-break-after:auto}.register-page>img{position:absolute;inset:0;width:210mm;height:297mm;object-fit:fill}.register-identity{position:absolute;left:3.5mm;top:3.4mm;width:59mm;height:13mm;padding:1mm;font-size:6.6pt;line-height:1.25;color:#172033;overflow:hidden}.register-check{position:absolute;left:67.5mm;top:3.5mm;font-size:9pt;font-weight:bold;color:#102a4a}.register-year{position:absolute;left:83mm;top:19.7mm;width:18mm;text-align:center;font-size:7.5pt;font-weight:bold}.register-month{position:absolute;left:112mm;top:19.7mm;width:38mm;text-align:center;font-size:7.5pt;font-weight:bold}.register-page-number{position:absolute;right:7mm;top:18.7mm;width:30mm;height:7mm;padding:1.1mm 1mm;text-align:right;font-size:7pt;font-weight:bold;background:#fff}.register-amount{position:absolute;left:9.1mm;width:16.4mm;height:5.2mm;padding:.6mm .8mm 0 .4mm;text-align:right;font-size:6.2pt;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.76)}.register-note{position:absolute;left:163.5mm;width:36.5mm;height:5.6mm;padding:.4mm .5mm 0;font-size:4.5pt;line-height:1.08;overflow:hidden;background:rgba(255,255,255,.68)}.register-total{position:absolute;left:9.1mm;top:245.2mm;width:16.4mm;height:5mm;padding:.5mm .8mm;text-align:right;font-size:6.4pt;font-weight:bold;background:rgba(255,255,255,.82)}@media print{html,body{background:#fff}.register-page{margin:0}}</style></head><body>${pages}<script>window.addEventListener('load',()=>setTimeout(()=>window.print(),500));<\/script></body></html>`);
+    popup.document.close(); popup.focus();
+    toast(filter.type==='month'?'Registro mensile pronto per il salvataggio in PDF.':'Registro annuale pronto: una pagina per ogni mese.');
   }
   $('#reportYear').addEventListener('change',renderReport); $('#reportMonth').addEventListener('change',renderReport);
-  function printMonthlyReport(mode) {
-    const filter=reportFilter();
-    if(filter.type!=='month') return toast('Seleziona un mese prima di esportare il consuntivo.');
-    const old=document.title; document.title=`AttiviTaxi - Consuntivo ${mode==='detail'?'dettagliato':'sintetico'} - ${filter.label}`;
-    document.body.classList.remove('print-summary','print-detail'); document.body.classList.add(mode==='detail'?'print-detail':'print-summary');
-    window.print();
-    setTimeout(()=>{document.title=old;document.body.classList.remove('print-summary','print-detail');},700);
-  }
-  $('#printSummaryReport').addEventListener('click',()=>printMonthlyReport('summary'));
-  $('#printDetailedReport').addEventListener('click',()=>printMonthlyReport('detail'));
+  $('#exportTurnoverRegister').addEventListener('click',exportTurnoverRegister);
 
   function shiftPdfDb() {
     return new Promise((resolve,reject)=>{
@@ -768,24 +814,30 @@
 
   function settingsToForm() {
     const s=state.settings;
-    $('#settingsName').value=s.name||''; $('#settingsFirstName').value=s.firstName||''; $('#settingsLastName').value=s.lastName||''; $('#settingsTaxCode').value=(s.taxCode||'').toUpperCase(); $('#settingsBusiness').value=s.business||''; $('#settingsCurrency').value=s.currency||'EUR';
+    $('#settingsName').value=s.name||''; $('#settingsFirstName').value=s.firstName||''; $('#settingsLastName').value=s.lastName||''; $('#settingsTaxCode').value=(s.taxCode||'').toUpperCase(); $('#settingsVatNumber').value=s.vatNumber||''; $('#settingsAddress').value=s.address||''; $('#settingsBusiness').value=s.business||''; $('#settingsCurrency').value=s.currency||'EUR';
     $('#settingsLicense').value=s.license||''; $('#settingsLicenseType').value=s.licenseType||'ordinary'; $('#settingsShiftMode').value=s.shiftMode||'official';
     $('#settingsSecondDriver').checked=!!s.secondDriver; $('#settingsSecondDriverAmount').value=s.secondDriverAmount||0;
-    $('#settingsStartYear').value=s.startYear||currentYear; $('#settingsStartYear').max=currentYear; $('#settingsFiscalRegime').value=s.fiscalRegime==='ordinary'?'ordinary':'flat'; $('#settingsProfitability').value=s.profitability; $('#settingsInpsManagement').value=s.inpsManagement==='merchant'?'merchant':'artisan'; $('#settingsInpsReduction35').checked=s.inpsReduction35!==false;
+    $('#settingsStartYear').value=s.startYear||currentYear; $('#settingsStartYear').max=currentYear; $('#settingsFiscalRegime').value=s.fiscalRegime==='ordinary'?'ordinary':'flat'; $('#settingsProfitability').value=s.profitability; $('#settingsOrdinaryExpenseDeductibility').value=s.ordinaryExpenseDeductibility??100; $('#settingsOrdinaryOtherCosts').value=s.ordinaryOtherCosts||0; $('#settingsOrdinaryOtherDeductions').value=s.ordinaryOtherDeductions||0; $('#settingsOrdinaryTaxCredits').value=s.ordinaryTaxCredits||0; $('#settingsRegionalSurtaxRate').value=s.regionalSurtaxRate||0; $('#settingsMunicipalSurtaxRate').value=s.municipalSurtaxRate||0; $('#settingsInpsManagement').value=s.inpsManagement==='merchant'?'merchant':'artisan'; $('#settingsInpsReduction35').checked=s.inpsReduction35!==false;
     $('#settingsExpenseReminders').checked=s.expenseReminders!==false; updateNotificationStatus();
     populateSecondDriverYears(); updateSettingsSecondDriverFields(); updateSettingsFiscalSummary();
   }
   function updateSettingsFiscalSummary() {
-    $('#settingsFiscalSummary').innerHTML=fiscalSummary($('#settingsFiscalRegime').value,Number($('#settingsStartYear').value)||Number(currentYear));
+    const ordinary=$('#settingsFiscalRegime').value==='ordinary';
+    $('#settingsFiscalSummary').innerHTML=fiscalSummary(ordinary?'ordinary':'flat',Number($('#settingsStartYear').value)||Number(currentYear));
+    $('#settingsFiscalSummary').classList.toggle('ordinary',ordinary);
+    $('#ordinaryFiscalSettings').classList.toggle('hidden',!ordinary);
+    $('#profitabilityField').classList.toggle('hidden',ordinary);
   }
   $('#settingsFiscalRegime').addEventListener('change',updateSettingsFiscalSummary);
   $('#settingsStartYear').addEventListener('input',updateSettingsFiscalSummary);
   $('#settingsTaxCode').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);});
+  $('#settingsVatNumber').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,11);});
   $('#saveSettings').addEventListener('click',()=>{
     const name=$('#settingsName').value.trim(); if(!name) return toast('Inserisci un nome visualizzato.');
     const taxCode=$('#settingsTaxCode').value.trim().toUpperCase(); if(taxCode&&!/^[A-Z0-9]{16}$/.test(taxCode))return toast('Il codice fiscale deve contenere 16 caratteri alfanumerici.');
     const license=Number.parseInt($('#settingsLicense').value,10)||'';
-    state.settings={...state.settings,name,firstName:$('#settingsFirstName').value.trim(),lastName:$('#settingsLastName').value.trim(),taxCode,business:$('#settingsBusiness').value.trim(),currency:$('#settingsCurrency').value,license,licenseType:$('#settingsLicenseType').value,shiftMode:$('#settingsShiftMode').value,secondDriver:$('#settingsSecondDriver').checked,secondDriverAmount:Number($('#settingsSecondDriverAmount').value)||0,startYear:Number($('#settingsStartYear').value)||Number(currentYear),fiscalRegime:$('#settingsFiscalRegime').value==='ordinary'?'ordinary':'flat',taxRateFirst:5,taxRateAfter:15,profitability:Number($('#settingsProfitability').value),inpsManagement:$('#settingsInpsManagement').value==='merchant'?'merchant':'artisan',inpsReduction35:$('#settingsInpsReduction35').checked,expenseReminders:$('#settingsExpenseReminders').checked};
+    const vatNumber=$('#settingsVatNumber').value.trim(); if(vatNumber&&!/^[0-9]{11}$/.test(vatNumber))return toast('La partita IVA deve contenere 11 cifre.');
+    state.settings={...state.settings,name,firstName:$('#settingsFirstName').value.trim(),lastName:$('#settingsLastName').value.trim(),taxCode,vatNumber,address:$('#settingsAddress').value.trim(),business:$('#settingsBusiness').value.trim(),currency:$('#settingsCurrency').value,license,licenseType:$('#settingsLicenseType').value,shiftMode:$('#settingsShiftMode').value,secondDriver:$('#settingsSecondDriver').checked,secondDriverAmount:Number($('#settingsSecondDriverAmount').value)||0,startYear:Number($('#settingsStartYear').value)||Number(currentYear),fiscalRegime:$('#settingsFiscalRegime').value==='ordinary'?'ordinary':'flat',taxRateFirst:5,taxRateAfter:15,profitability:Number($('#settingsProfitability').value),ordinaryExpenseDeductibility:Number($('#settingsOrdinaryExpenseDeductibility').value)||0,ordinaryOtherCosts:Number($('#settingsOrdinaryOtherCosts').value)||0,ordinaryOtherDeductions:Number($('#settingsOrdinaryOtherDeductions').value)||0,ordinaryTaxCredits:Number($('#settingsOrdinaryTaxCredits').value)||0,regionalSurtaxRate:Number($('#settingsRegionalSurtaxRate').value)||0,municipalSurtaxRate:Number($('#settingsMunicipalSurtaxRate').value)||0,inpsManagement:$('#settingsInpsManagement').value==='merchant'?'merchant':'artisan',inpsReduction35:$('#settingsInpsReduction35').checked,expenseReminders:$('#settingsExpenseReminders').checked};
     delete state.settings.secondDriverCashAmount; delete state.settings.inpsRate; delete state.settings.inpsFixed;
     delete state.settings.cardOnly;
     syncMandatoryHolidays();

@@ -1,7 +1,7 @@
 {
   "name": "AttiviTaxi",
   "short_name": "AttiviTaxi",
-  "description": "Home unificata per movimenti, turni, ferie e accantonamenti taxi",
+  "description": "Home unificata per movimenti, turni, ferie, registri e stime fiscali taxi",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

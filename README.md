@@ -1,47 +1,38 @@
-# AttiviTaxi 4.6.0
+# AttiviTaxi 4.7.0
 
 PWA statica e offline-first per la gestione locale di un’attività taxi.
 
-## Struttura attuale
+## Moduli
 
-L’applicazione è organizzata in tre moduli essenziali:
+- **Home** - viste Giorno, Mese e Anno, calendario, composizione con contatori e movimenti filtrati.
+- **Consuntivo** - stima fiscale mensile o annuale, con regime selezionato in evidenza e calcolo distinto per forfettario e ordinario.
+- **Impostazioni** - profilo, licenza, turni, ferie, seconda guida, regime fiscale, promemoria e backup.
 
-- **Home** — vista unificata Giorno, Mese e Anno per incassi, spese, scadenze, turni, ferie, composizioni ed elenco filtrato a 8 elementi;
-- **Consuntivo** — riepilogo fiscale mensile/annuale ed esportazione PDF;
-- **Impostazioni** — profilo, licenza e turnazione, PDF dei turni, ferie personali, seconda guida, regime fiscale, promemoria e backup.
+## Novità 4.7
 
-I precedenti moduli separati **Incassi**, **Spese** e **Ferie e Turni** sono stati rimossi. Incassi e spese si inseriscono dai comandi rapidi dell’header e si consultano/modificano direttamente dalla Home. Le ferie aggiuntive si gestiscono in Impostazioni. La turnazione continua ad alimentare la Home e la proposta del turno nei nuovi incassi tramite la matrice locale di `shift-data.js`.
+- Ogni voce delle composizioni Incassi, Fee e Spese mostra il numero di movimenti.
+- L’accantonamento è indicato esplicitamente come stima da verificare con il commercialista.
+- Il regime selezionato è evidenziato nel Consuntivo.
+- Il regime ordinario stima costi deducibili, INPS, base IRPEF, IRPEF progressiva 2026, crediti e addizionali configurabili.
+- I due precedenti pulsanti PDF sono sostituiti da **Esporta registro corrispettivi**. Il filtro Periodo genera un mese oppure dodici pagine per l’intero anno.
+- Il registro usa il modello allegato; riporta dati anagrafici disponibili, incassi lordi giornalieri, totale mensile e annotazioni per riposi/ferie e tipologie.
 
 ## Dati e compatibilità
 
-- I profili e i backup precedenti restano compatibili: lo schema dati di incassi, spese, ferie e impostazioni non è stato modificato.
-- Tutti i dati restano nel browser e sono separati per profilo. Anche un PDF turni caricato dall’utente viene conservato localmente in IndexedDB.
-- I riposi obbligatori sono sincronizzati automaticamente dalla licenza configurata.
-- Il profilo di test continua a usare `test-data.js`.
-
-## File essenziali
-
-- `index.html` — interfaccia;
-- `app.js` — logica applicativa;
-- `styles.css` — stile responsive;
-- `shift-data.js` — regole di turnazione incorporate;
-- `test-data.js` — dati del profilo dimostrativo;
-- `turni-ufficiali-2026.pdf` — documento ufficiale predefinito visualizzabile dalle Impostazioni;
-- `manifest.webmanifest`, `sw.js`, icone e logo — installazione PWA e modalità offline.
+I backup precedenti restano compatibili. I nuovi campi fiscali e anagrafici ricevono valori predefiniti sicuri durante la normalizzazione. Tutti i dati restano nel browser.
 
 ## Pubblicazione su GitHub Pages
 
-Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings → Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`.
+Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings -> Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`.
 
-## Verifiche consigliate dopo l’aggiornamento
+## Verifiche consigliate
 
-1. Accedere con il profilo abituale o con l’utente di test.
-2. Controllare le viste Home Giorno, Mese e Anno.
-3. Inserire e modificare un incasso e una spesa dalla Home.
-4. Aggiungere una ferie da Impostazioni e verificarla nel calendario Home.
-5. Visualizzare il PDF dei turni e provare il caricamento/ripristino di un PDF locale.
-6. Verificare Consuntivo, backup JSON e promemoria.
+1. Controllare i contatori nella Home con i filtri Giorno, Mese e Anno.
+2. Confrontare Consuntivo forfettario e ordinario.
+3. Completare Partita IVA, indirizzo e parametri ordinari nelle Impostazioni.
+4. Esportare un mese e l’intero anno dal Consuntivo.
+5. Nel dialogo di stampa scegliere **Salva come PDF** e formato A4 verticale.
 
-## Nota
+## Avvertenza
 
-I calcoli fiscali sono stime gestionali. Verificare aliquote e importi con il proprio consulente fiscale.
+Tutti i conteggi fiscali sono stime gestionali. Verificare regime, deducibilità, aliquote, detrazioni, addizionali e importi con il commercialista.

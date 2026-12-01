@@ -36,10 +36,10 @@ main{background:linear-gradient(180deg,#f6f8fb 0,#f3f5f8 100%);min-height:calc(1
 
 
 
-/* Esportazioni mensili del consuntivo */
-.report-export-actions{display:flex;flex-wrap:wrap;gap:.65rem}.report-detail{display:none;margin-top:1rem;padding:0;overflow:hidden}.report-detail>.card-heading{padding:1.1rem 1.25rem;border-bottom:1px solid var(--line)}.detail-summary{display:grid;grid-template-columns:repeat(5,1fr);gap:.75rem;padding:1rem 1.25rem;background:#f8fafb;border-bottom:1px solid var(--line)}.detail-summary div{display:grid;gap:.2rem}.detail-summary span{color:var(--muted);font-size:.67rem;font-weight:750}.detail-summary strong{font-size:1rem}.detail-summary small{color:#8792a5;font-size:.62rem}.detail-table-block{padding:1rem 1.25rem}.detail-table-block+.detail-table-block{border-top:1px solid var(--line)}.detail-table-block h4{margin:0 0 .7rem}.detail-table-block table{min-width:760px}
-@media(max-width:760px){.report-export-actions{width:100%;display:grid;grid-template-columns:1fr}.detail-summary{grid-template-columns:1fr 1fr}}
-@media print{body.print-summary #reportDetail{display:none!important}body.print-detail #reportDetail{display:block!important;break-before:page}.report-export-actions{display:none!important}.report-detail{box-shadow:none;border:1px solid #ddd}.detail-summary{grid-template-columns:repeat(5,1fr)}.detail-table-block .table-wrap{overflow:visible}.detail-table-block table{min-width:0;font-size:9pt}.detail-table-block th,.detail-table-block td{padding:.45rem .5rem}.detail-table-block{break-inside:auto}.detail-table-block tr{break-inside:avoid}}
+/* Esportazione del registro corrispettivi */
+.report-export-actions{display:flex;flex-wrap:wrap;gap:.65rem}
+@media(max-width:760px){.report-export-actions{width:100%;display:grid;grid-template-columns:1fr}}
+@media print{.report-export-actions{display:none!important}}
 
 
 /* Versione 2.6 - filtri giornalieri e composizione per tipologia */
@@ -143,3 +143,7 @@ main{background:linear-gradient(180deg,#f6f8fb 0,#f3f5f8 100%);min-height:calc(1
 @media(max-width:760px){.dashboard-analysis-grid.single-composition{grid-template-columns:1fr}.home-all-row-date{grid-template-columns:1fr}.home-all-row-date>span{padding:.55rem 1rem;border-right:0;border-bottom:1px solid #edf0f3}.home-all-pagination{justify-content:space-between}.report-reserve-split{grid-template-columns:1fr}.shift-pdf-actions{display:grid;grid-template-columns:1fr}.report-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:420px){.report-grid{grid-template-columns:1fr}.home-all-pagination{flex-wrap:wrap}.home-all-pagination span{order:-1;width:100%;text-align:center}}
 .home-year-grid{display:grid}
+
+
+/* AttiviTaxi 4.7 - contatori, regime fiscale evidenziato ed esportazione registro */
+.type-counter{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;margin-left:.2rem;padding:0 .38rem;border-radius:999px;background:#eef2f6;color:#46556c;font-size:.6rem;font-style:normal;font-weight:900;vertical-align:middle}.fiscal-summary.ordinary{border-color:#e8c47f;background:#fff8e9;color:#895815}.ordinary-settings{display:grid;gap:.8rem;padding:1rem;border:1px solid #e8c47f;border-radius:14px;background:#fffbf2}.ordinary-settings>.settings-field-label{margin:0;color:#895815;font-weight:850}.report-regime-banner{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem;padding:.8rem 1rem;border-radius:13px;background:rgba(47,209,159,.14);border:1px solid rgba(95,228,185,.28)}.report-regime-banner span{color:#b9c8d7;font-size:.7rem;font-weight:750}.report-regime-banner strong{color:#72e8c2;font-size:.82rem;letter-spacing:.04em}.report-regime-banner.ordinary{background:rgba(255,190,90,.13);border-color:rgba(255,207,130,.32)}.report-regime-banner.ordinary strong{color:#ffd28d}.report-reserve-split.ordinary{grid-template-columns:repeat(3,minmax(0,1fr))}.report-verification-note{margin:1rem 0 0!important;padding:.8rem .9rem;border:1px solid rgba(255,212,144,.35);border-radius:11px;background:rgba(255,190,90,.12);color:#ffe2b5!important;font-size:.73rem}.report-advisory{padding:1rem;border:1px solid #e8c47f;border-radius:12px;background:#fff8e9;color:#7d5418;font-size:.76rem;line-height:1.5}.report-advisory strong{color:#6e4309}.report-export-actions .primary{white-space:nowrap}@media(max-width:760px){.report-reserve-split.ordinary{grid-template-columns:1fr}.report-regime-banner{align-items:flex-start;flex-direction:column;gap:.25rem}.ordinary-settings .settings-inline-grid{grid-template-columns:1fr}}
