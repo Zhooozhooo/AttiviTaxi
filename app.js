@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '4.8.0';
+  const APP_VERSION = '4.9.0';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -332,7 +332,6 @@
   }
   $$('.nav-item[data-view]').forEach(btn => btn.addEventListener('click', () => navigate(btn.dataset.view)));
   $$('[data-view-link]').forEach(btn => btn.addEventListener('click', () => navigate(btn.dataset.viewLink)));
-  $('#menuBtn').addEventListener('click',()=>$('.sidebar').classList.toggle('open'));
 
   function inPeriod(date, type, value) {
     if (type === 'day') return date === value;
@@ -400,12 +399,44 @@
   }));
   function setupDashboardPicker() {
     const picker = $('#dashboardPicker');
-    if (dashPeriod === 'day') { picker.type='date'; picker.min=''; picker.max=''; $('#dashPickerLabel').childNodes[0].textContent='Data'; }
-    else if (dashPeriod === 'month') { picker.type='month'; picker.min=''; picker.max=currentMonth; $('#dashPickerLabel').childNodes[0].textContent='Mese'; }
-    else { picker.type='number'; picker.min='2000'; picker.max=currentYear; picker.step='1'; $('#dashPickerLabel').childNodes[0].textContent='Anno'; }
+    const label=dashPeriod==='day'?'Giorno':dashPeriod==='month'?'Mese':'Anno';
+    if (dashPeriod === 'day') { picker.type='date'; picker.min=''; picker.max=''; }
+    else if (dashPeriod === 'month') { picker.type='month'; picker.min=''; picker.max=currentMonth; }
+    else { picker.type='number'; picker.min='2000'; picker.max=currentYear; picker.step='1'; }
     picker.value = dashValues[dashPeriod];
+    $('#dashPickerLabelText').textContent=label;
+    $('#dashboardPrev').setAttribute('aria-label',`${label} precedente`);
+    $('#dashboardPrev').title=`${label} precedente`;
+    $('#dashboardNext').setAttribute('aria-label',`${label} successivo`);
+    $('#dashboardNext').title=`${label} successivo`;
+    updateDashboardNavigationState();
   }
-  $('#dashboardPicker').addEventListener('change', e => { dashValues[dashPeriod] = e.target.value; homeEntriesPage=1; renderDashboard(); });
+  function updateDashboardNavigationState() {
+    const picker=$('#dashboardPicker'),value=picker.value;
+    if(picker.type==='number') {
+      $('#dashboardPrev').disabled=!!picker.min&&Number(value)<=Number(picker.min);
+      $('#dashboardNext').disabled=!!picker.max&&Number(value)>=Number(picker.max);
+    } else {
+      $('#dashboardPrev').disabled=!!picker.min&&value<=picker.min;
+      $('#dashboardNext').disabled=!!picker.max&&value>=picker.max;
+    }
+  }
+  function shiftDashboardPeriod(step) {
+    const current=homePeriodValue(); let next;
+    if(dashPeriod==='day') {
+      const date=parseDate(current); date.setDate(date.getDate()+step); next=localISO(date);
+    } else if(dashPeriod==='month') {
+      const [year,month]=current.split('-').map(Number),date=new Date(year,month-1+step,1,12);
+      next=`${date.getFullYear()}-${pad(date.getMonth()+1)}`;
+    } else next=String(Number(current)+step);
+    const picker=$('#dashboardPicker');
+    if((picker.min&&next<picker.min)||(picker.max&&next>picker.max)) return;
+    dashValues[dashPeriod]=next; picker.value=next; homeEntriesPage=1;
+    updateDashboardNavigationState(); renderDashboard();
+  }
+  $('#dashboardPrev').addEventListener('click',()=>shiftDashboardPeriod(-1));
+  $('#dashboardNext').addEventListener('click',()=>shiftDashboardPeriod(1));
+  $('#dashboardPicker').addEventListener('change', e => { dashValues[dashPeriod] = e.target.value; homeEntriesPage=1; updateDashboardNavigationState(); renderDashboard(); });
   function renderDashboard() {
     const value = dashValues[dashPeriod] || (dashPeriod==='day'?today:dashPeriod==='month'?currentMonth:currentYear);
     const d = totals(dashPeriod,value);
@@ -560,6 +591,8 @@
     $('#homeAllCategoryFilter').value=homeEntryCategoryFilter;
   }
   function renderHomeEntries() {
+    $('#homeAllCard').classList.toggle('hidden',dashPeriod==='day');
+    if(dashPeriod==='day') return;
     const pageSize=50, allRows=homeRows().sort((a,b)=>b.date.localeCompare(a.date)||a.kind.localeCompare(b.kind));
     renderHomeEntryCategoryFilter(allRows);
     const rows=homeEntryCategoryFilter==='all'?allRows:allRows.filter(item=>homeEntryFilterKey(item)===homeEntryCategoryFilter);

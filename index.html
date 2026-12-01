@@ -119,19 +119,22 @@
 </aside>
 <div class="app-main">
 <header class="topbar">
-<button aria-label="Apri menu" class="icon-btn mobile-only" id="menuBtn" type="button">☰</button>
 <div><p class="eyebrow" id="pageKicker">PANORAMICA</p><h1 id="pageTitle">Home</h1></div>
 <div class="top-actions"><span class="status-dot" id="syncBadge">● Salvato sul dispositivo</span><button class="quick-action expense-action" id="quickExpense" type="button"><span aria-hidden="true">−</span><b>Spesa</b></button><button class="quick-action revenue-action" id="quickRevenue" type="button"><span aria-hidden="true">＋</span><b>Incasso</b></button></div>
 </header>
 <main>
 <section class="view active" id="view-dashboard">
 <div class="welcome-row"><div><h2 id="welcomeTitle">Buon lavoro</h2><p class="muted">Movimenti, scadenze, turni e ferie in un’unica vista.</p></div><div class="date-chip" id="todayChip"></div></div>
+<div class="home-toolbar-shell">
 <div class="home-toolbar">
+<fieldset class="home-period-filter">
+<legend>Periodo</legend>
 <div aria-label="Periodo Home" class="period-tabs">
 <button class="period-tab active" data-period="day">Giorno</button>
 <button class="period-tab" data-period="month">Mese</button>
 <button class="period-tab" data-period="year">Anno</button>
 </div>
+</fieldset>
 <fieldset class="home-type-filter">
 <legend>Mostra</legend>
 <div aria-label="Filtra la Home" class="home-type-tabs" role="group">
@@ -142,7 +145,8 @@
 </fieldset>
 </div>
 <div class="home-period-picker">
-<label id="dashPickerLabel">Data<input id="dashboardPicker" type="date"/></label>
+<label id="dashPickerLabel"><span id="dashPickerLabelText">Giorno</span><span class="home-picker-controls"><button aria-label="Giorno precedente" class="home-period-arrow" id="dashboardPrev" title="Giorno precedente" type="button">←</button><input id="dashboardPicker" type="date"/><button aria-label="Giorno successivo" class="home-period-arrow" id="dashboardNext" title="Giorno successivo" type="button">→</button></span></label>
+</div>
 </div>
 <div aria-live="polite" class="reminder-banner hidden" id="globalReminderBanner" role="status"></div>
 <section class="home-period-view" id="homeDayView">

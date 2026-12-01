@@ -1,4 +1,4 @@
-# AttiviTaxi 4.8.0
+# AttiviTaxi 4.9.0
 
 PWA statica e offline-first per la gestione locale di un’attività taxi.
 
@@ -8,12 +8,13 @@ PWA statica e offline-first per la gestione locale di un’attività taxi.
 - **Consuntivo** - stima fiscale mensile o annuale, con regime selezionato in evidenza e calcolo distinto per forfettario e ordinario.
 - **Impostazioni** - profilo, licenza, turni, ferie, seconda guida, regime fiscale, promemoria e backup.
 
-## Novità 4.8
+## Novità 4.9
 
-- La barra mobile non duplica più i pulsanti Incasso e Spesa e include il comando **Esci**.
-- Il riquadro **Movimenti** è chiuso per impostazione predefinita, espandibile e impaginato a 50 elementi.
-- Il filtro **Tipologia / categoria** riunisce tipologie di incasso e categorie di spesa.
-- La Partita IVA può essere acquisita durante la registrazione, modificata nelle Impostazioni e riportata nel registro corrispettivi PDF.
+- La Home mostra la label **Periodo** sopra i selettori **Giorno / Mese / Anno**.
+- Il selettore del giorno è rinominato **Giorno** e dispone, come Mese e Anno, dei comandi **precedente / successivo**.
+- La toolbar della Home resta visibile durante lo scorrimento con un layout più compatto.
+- Nella vista Giorno il riquadro finale **Movimenti** è nascosto perché duplica l’agenda giornaliera.
+- Su smartphone il menu laterale a comparsa è rimosso; la navigazione resta disponibile nella barra inferiore.
 
 ## Dati e compatibilità
 
@@ -25,11 +26,11 @@ Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings 
 
 ## Verifiche consigliate
 
-1. Su smartphone controllare la barra inferiore e il logout.
-2. Aprire il riquadro Movimenti e provare filtro e paginazione.
-3. Registrare un profilo con Partita IVA e verificarla nelle Impostazioni.
-4. Esportare un mese dal Consuntivo e controllare la Partita IVA nell’intestazione.
-5. Nel dialogo di stampa scegliere **Salva come PDF** e formato A4 verticale.
+1. Verificare le frecce precedente/successivo nelle viste Giorno, Mese e Anno.
+2. Scorrere la Home e controllare che la toolbar resti visibile sotto l’header.
+3. Nella vista Giorno verificare che il riquadro finale Movimenti non sia presente.
+4. Su smartphone verificare barra inferiore, logout e assenza del menu laterale.
+5. Esportare un mese dal Consuntivo e controllare la Partita IVA nell’intestazione.
 
 ## Avvertenza
 
