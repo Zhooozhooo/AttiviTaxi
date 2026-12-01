@@ -47,16 +47,64 @@
            <small class="test-login-note">Non servono email o password. Le eventuali modifiche restano salvate solo su questo dispositivo.</small>
          </div>
       </form>
-      <form id="registerForm" class="auth-form hidden">
+      <form id="registerForm" class="auth-form auth-register-form hidden">
         <div>
           <p class="eyebrow">NUOVO PROFILO</p>
           <h2>Crea il tuo spazio</h2>
-          <p class="muted">Ogni profilo ha dati e impostazioni fiscali indipendenti.</p>
+          <p class="muted">Completa i tre passaggi. Potrai modificare questi dati anche dalle Impostazioni.</p>
         </div>
-        <label>Nome visualizzato<input id="registerName" type="text" autocomplete="name" required maxlength="50" placeholder="Es. Federico"></label>
-        <label>Email<input id="registerEmail" type="email" autocomplete="username" required placeholder="nome@email.it"></label>
-        <label>Password<input id="registerPassword" type="password" autocomplete="new-password" required minlength="6" placeholder="Almeno 6 caratteri"></label>
-        <button class="primary wide" type="submit">Crea profilo</button>
+        <ol class="registration-steps" aria-label="Avanzamento registrazione">
+          <li class="active" data-register-indicator="1"><span>1</span><div><strong>Anagrafica</strong><small>Dati personali e accesso</small></div></li>
+          <li data-register-indicator="2"><span>2</span><div><strong>Licenza Taxi</strong><small>Attività, turni e seconda guida</small></div></li>
+          <li data-register-indicator="3"><span>3</span><div><strong>Regime fiscale</strong><small>Forfettario o ordinario</small></div></li>
+        </ol>
+
+        <fieldset class="registration-step" data-register-step="1">
+          <legend class="visually-hidden">Passaggio 1: Anagrafica</legend>
+          <div class="registration-step-heading"><span>Passaggio 1 di 3</span><h3>Anagrafica</h3></div>
+          <div class="registration-grid">
+            <label class="field-wide">Nome visualizzato<input id="registerName" type="text" autocomplete="nickname" required maxlength="50" placeholder="Es. Federico"></label>
+            <label>Nome<input id="registerFirstName" type="text" autocomplete="given-name" required maxlength="50" placeholder="Es. Federico"></label>
+            <label>Cognome<input id="registerLastName" type="text" autocomplete="family-name" required maxlength="50" placeholder="Es. Rossi"></label>
+            <label class="field-wide">Codice fiscale<input id="registerTaxCode" type="text" autocomplete="off" required minlength="16" maxlength="16" pattern="[A-Za-z0-9]{16}" autocapitalize="characters" spellcheck="false" placeholder="RSSFRC80A01H501X"><small>16 caratteri alfanumerici</small></label>
+          </div>
+          <div class="registration-subsection">
+            <h4>Credenziali di accesso</h4>
+            <div class="registration-grid">
+              <label>Email<input id="registerEmail" type="email" autocomplete="username" required placeholder="nome@email.it"></label>
+              <label>Password<input id="registerPassword" type="password" autocomplete="new-password" required minlength="6" placeholder="Almeno 6 caratteri"></label>
+            </div>
+          </div>
+          <div class="registration-actions"><span></span><button id="registerNext" class="primary" type="button">Avanti <span aria-hidden="true">→</span></button></div>
+        </fieldset>
+
+        <fieldset class="registration-step hidden" data-register-step="2">
+          <legend class="visually-hidden">Passaggio 2: Licenza Taxi</legend>
+          <div class="registration-step-heading"><span>Passaggio 2 di 3</span><h3>Licenza Taxi</h3></div>
+          <div class="registration-grid">
+            <label>Numero di licenza<input id="registerLicense" type="number" min="1" step="1" inputmode="numeric" required disabled placeholder="Es. 3570"></label>
+            <label>Anno di inizio attività<input id="registerStartYear" type="number" min="1980" step="1" inputmode="numeric" required disabled></label>
+            <label>Tipo di licenza<select id="registerLicenseType" required disabled><option value="ordinary" selected>Ordinaria</option><option value="mu">MU</option></select></label>
+            <label>Gestione turni<select id="registerShiftMode" required disabled><option value="official" selected>Turnazione ufficiale</option><option value="morning">Bypass: solo mattina</option><option value="afternoon">Bypass: solo pomeriggio</option></select></label>
+          </div>
+          <label class="toggle-row registration-toggle"><span><strong>Seconda guida attiva</strong><small>Abilita la selezione dei mesi effettivamente assegnati</small></span><input id="registerSecondDriver" type="checkbox" disabled></label>
+          <div id="registerSecondDriverFields" class="registration-dependent" aria-disabled="true">
+            <div class="registration-grid">
+              <label class="field-wide">Anno di assegnazione<input id="registerSecondDriverYear" type="text" readonly disabled></label>
+            </div>
+            <div><span class="settings-field-label">Mesi effettivamente assegnati</span><div id="registerSecondDriverMonthGrid" class="month-assignment-grid"></div></div>
+            <div id="registerSecondDriverAssignmentSummary" class="assignment-summary"></div>
+          </div>
+          <div class="registration-actions"><button id="registerBack" class="secondary" type="button"><span aria-hidden="true">←</span> Indietro</button><button id="registerLicenseNext" class="primary" type="button">Avanti <span aria-hidden="true">→</span></button></div>
+        </fieldset>
+
+        <fieldset class="registration-step hidden" data-register-step="3">
+          <legend class="visually-hidden">Passaggio 3: Regime fiscale</legend>
+          <div class="registration-step-heading"><span>Passaggio 3 di 3</span><h3>Regime fiscale</h3></div>
+          <label>Regime fiscale<select id="registerFiscalRegime" required disabled><option value="flat" selected>Forfettario</option><option value="ordinary">Ordinario</option></select></label>
+          <div id="registerFiscalSummary" class="fiscal-summary" aria-live="polite"></div>
+          <div class="registration-actions"><button id="registerFiscalBack" class="secondary" type="button"><span aria-hidden="true">←</span> Indietro</button><button class="primary" type="submit">Crea profilo</button></div>
+        </fieldset>
       </form>
       <div class="privacy-note"><span>⌁</span><p><strong>Archivio locale.</strong> Password protetta con hash; nessun dato viene inviato online.</p></div>
     </div>
@@ -172,9 +220,9 @@
         <section id="view-settings" class="view">
           <div class="section-actions"><div><h2>Impostazioni</h2><p class="muted">Personalizza il profilo e le ipotesi di calcolo.</p></div><button id="saveSettings" class="primary" type="button">Salva modifiche</button></div>
           <div class="settings-grid">
-            <article class="card settings-card"><p class="eyebrow">PROFILO E TURNI</p><h3>Dati personali</h3><label>Nome visualizzato<input id="settingsName" type="text" maxlength="50"></label><label>Attività / descrizione<input id="settingsBusiness" type="text" maxlength="80" placeholder="Es. Taxi Roma"></label><label>Tipo licenza<select id="settingsLicenseType"><option value="ordinary">Ordinaria</option><option value="mu">MU</option></select></label><label>Numero di licenza<input id="settingsLicense" type="number" min="1" step="1" inputmode="numeric" placeholder="Es. 3570"></label><label>Gestione turni<select id="settingsShiftMode"><option value="official">Turnazione ufficiale</option><option value="morning">Bypass: solo mattina</option><option value="afternoon">Bypass: solo pomeriggio</option></select></label><label>Valuta<select id="settingsCurrency"><option value="EUR">Euro (€)</option></select></label></article>
-            <article class="card settings-card"><p class="eyebrow">REGIME FISCALE</p><h3>Aliquote personalizzate</h3><label>Anno di inizio attività<input id="settingsStartYear" type="number" min="1980" max="2100" step="1"></label><label>Aliquota primi 5 anni (%)<input id="settingsTaxRateFirst" type="number" min="0" max="100" step="0.1"></label><label>Aliquota dal 6° anno (%)<input id="settingsTaxRateAfter" type="number" min="0" max="100" step="0.1"></label><label>Coefficiente di redditività (%)<input id="settingsProfitability" type="number" min="0" max="100" step="0.1"></label><label>Aliquota INPS (%)<input id="settingsInpsRate" type="number" min="0" max="100" step="0.01"></label><label>Contributo INPS fisso annuo (€)<input id="settingsInpsFixed" type="number" min="0" step="0.01"></label><p class="muted">Carta, Contanti, Uber, FreeNow e ITTaxi entrano sempre nella base imponibile. Solo gli incassi “Altro” restano esclusi.</p></article>
-            <article class="card settings-card second-driver-card"><p class="eyebrow">SECONDA GUIDA</p><h3>Reddito contrattualizzato</h3><label class="toggle-row"><span>Seconda guida attiva</span><input id="settingsSecondDriver" type="checkbox"></label><label>Compenso mensile imponibile (€)<input id="settingsSecondDriverAmount" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Parte mensile in contanti - non imponibile (€)<input id="settingsSecondDriverCashAmount" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Anno assegnazioni<select id="settingsSecondDriverYear"></select></label><div><span class="settings-field-label">Mesi effettivamente assegnati</span><div id="secondDriverMonthGrid" class="month-assignment-grid"></div></div><div id="secondDriverAssignmentSummary" class="assignment-summary"></div><p class="muted">Nel Consuntivo entrambe le quote sono conteggiate solo per i mesi assegnati; la parte in contanti aumenta il disponibile ma non entra nell'imponibile.</p></article>
+            <article class="card settings-card"><p class="eyebrow">PROFILO E TURNI</p><h3>Dati personali</h3><label>Nome visualizzato<input id="settingsName" type="text" maxlength="50"></label><div class="settings-inline-grid"><label>Nome<input id="settingsFirstName" type="text" maxlength="50" autocomplete="given-name"></label><label>Cognome<input id="settingsLastName" type="text" maxlength="50" autocomplete="family-name"></label></div><label>Codice fiscale<input id="settingsTaxCode" type="text" minlength="16" maxlength="16" pattern="[A-Za-z0-9]{16}" autocapitalize="characters" spellcheck="false"></label><label>Attività / descrizione<input id="settingsBusiness" type="text" maxlength="80" placeholder="Es. Taxi Roma"></label><label>Tipo licenza<select id="settingsLicenseType"><option value="ordinary">Ordinaria</option><option value="mu">MU</option></select></label><label>Numero di licenza<input id="settingsLicense" type="number" min="1" step="1" inputmode="numeric" placeholder="Es. 3570"></label><label>Gestione turni<select id="settingsShiftMode"><option value="official">Turnazione ufficiale</option><option value="morning">Bypass: solo mattina</option><option value="afternoon">Bypass: solo pomeriggio</option></select></label><label>Valuta<select id="settingsCurrency"><option value="EUR">Euro (€)</option></select></label></article>
+            <article class="card settings-card"><p class="eyebrow">REGIME FISCALE</p><h3>Inquadramento e accantonamenti</h3><label>Anno di inizio attività<input id="settingsStartYear" type="number" min="1980" step="1"></label><label>Regime fiscale<select id="settingsFiscalRegime"><option value="flat">Forfettario</option><option value="ordinary">Ordinario</option></select></label><div id="settingsFiscalSummary" class="fiscal-summary" aria-live="polite"></div><label>Coefficiente di redditività (%)<input id="settingsProfitability" type="number" min="0" max="100" step="0.1"></label><label>Aliquota INPS (%)<input id="settingsInpsRate" type="number" min="0" max="100" step="0.01"></label><label>Contributo INPS fisso annuo (€)<input id="settingsInpsFixed" type="number" min="0" step="0.01"></label><p class="muted">Nel forfettario l’imposta sostitutiva è automatica: 5% nei primi 5 anni di attività, 15% dal 6° anno. Nel regime ordinario il Consuntivo non stima automaticamente l’IRPEF.</p><p class="muted">Carta, Contanti, Uber, FreeNow e ITTaxi entrano nella base imponibile. Solo gli incassi “Altro” restano esclusi.</p></article>
+            <article class="card settings-card second-driver-card"><p class="eyebrow">SECONDA GUIDA</p><h3>Reddito contrattualizzato</h3><label class="toggle-row"><span>Seconda guida attiva</span><input id="settingsSecondDriver" type="checkbox"></label><div id="settingsSecondDriverFields" class="settings-dependent"><label>Compenso mensile imponibile (€)<input id="settingsSecondDriverAmount" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Parte mensile in contanti - non imponibile (€)<input id="settingsSecondDriverCashAmount" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Anno assegnazioni<select id="settingsSecondDriverYear"></select></label><div><span class="settings-field-label">Mesi effettivamente assegnati</span><div id="secondDriverMonthGrid" class="month-assignment-grid"></div></div><div id="secondDriverAssignmentSummary" class="assignment-summary"></div></div><p class="muted">Nel Consuntivo entrambe le quote sono conteggiate solo per i mesi assegnati; la parte in contanti aumenta il disponibile ma non entra nell'imponibile.</p></article>
             <article class="card settings-card data-settings-card"><p class="eyebrow">DATI</p><h3>Backup e ripristino</h3><p class="muted">Scarica una copia completa del profilo o importa un backup precedente.</p><div class="stack-actions"><button id="exportData" class="secondary" type="button">Esporta backup JSON</button><label class="file-button">Importa backup JSON<input id="importData" type="file" accept="application/json"></label><button id="loadDemo" class="text-btn danger" type="button">Carica dati dimostrativi</button><button id="deleteProfile" class="text-btn danger" type="button">Elimina questo profilo</button></div></article>
             <article class="card settings-card reminder-settings-card"><p class="eyebrow">PROMEMORIA SPESE</p><h3>Scadenze pianificate</h3><label class="toggle-row"><span>Promemoria 5 giorni e 1 giorno prima</span><input id="settingsExpenseReminders" type="checkbox"></label><button id="enableExpenseNotifications" class="secondary" type="button">Attiva notifiche di sistema</button><p id="notificationStatus" class="muted"></p><p class="muted">I promemoria nell’app sono sempre verificati all’apertura. Le notifiche di sistema dipendono dai permessi del browser e, su iPhone, richiedono l’installazione dalla schermata Home.</p></article>
           </div>

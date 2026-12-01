@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '4.0.1';
+  const APP_VERSION = '4.2.0';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const SHIFT_PDF_DB = 'taxiLedger.documents.v1';
   const shiftRules = window.TAXI_SHIFT_RULES;
@@ -93,7 +93,7 @@
     return {
       version: APP_VERSION,
       revenues: [], expenses: [], holidays: [], reminderLog:{},
-      settings: {name, business:'', currency:'EUR', license:'', licenseType:'ordinary', shiftMode:'official', secondDriver:false, secondDriverAmount:0, secondDriverCashAmount:0, secondDriverAssignments:{}, startYear:Number(currentYear), taxRateFirst:5, taxRateAfter:10, profitability:67, inpsRate:24, inpsFixed:0, expenseReminders:true}
+      settings: {name, firstName:'', lastName:'', taxCode:'', business:'', currency:'EUR', license:'', licenseType:'ordinary', shiftMode:'official', secondDriver:false, secondDriverAmount:0, secondDriverCashAmount:0, secondDriverAssignments:{}, startYear:Number(currentYear), fiscalRegime:'flat', taxRateFirst:5, taxRateAfter:15, profitability:67, inpsRate:24, inpsFixed:0, expenseReminders:true}
     };
   }
   function migrateV30Data(data,name='') {
@@ -106,7 +106,7 @@
       revenues:(data.income||data.incomes||data.revenues||[]).map(x=>({id:x.id||uuid(),date:x.date,amount:Number(x.amount)||0,method:methodMap[x.type]||x.method||'other',shift:x.shift||'',note:x.notes??x.note??''})),
       expenses:(data.expenses||data.costs||[]).map(x=>({id:x.id||uuid(),date:x.date,amount:Number(x.amount)||0,category:x.category||'Altro',status:expenseStatus(x.status),method:x.method||'card',note:x.notes??x.note??''})),
       holidays:(data.holidays||data.vacations||[]).map(x=>({id:x.id||uuid(),start:x.start,end:x.end,name:x.label||x.name||'Ferie',note:x.note||'',locked:x.kind==='forced',source:x.kind==='forced'?'QG/2926/2025':undefined})),
-      settings:{...defaultData(name).settings,name,license:s.license||'',licenseType:'ordinary',shiftMode:s.bypassShifts?(fixed.includes('pomerig')?'afternoon':'morning'):'official',secondDriver:!!s.secondDriver,secondDriverAmount:Number(s.secondDriverTaxable||0),secondDriverCashAmount:Number(s.secondDriverCash||0),secondDriverAssignments:assignments,taxRateFirst:Number(s.taxRate??5),taxRateAfter:Number(s.taxRate??10),inpsRate:Number(s.inpsRate??24)}
+      settings:{...defaultData(name).settings,name,license:s.license||'',licenseType:'ordinary',shiftMode:s.bypassShifts?(fixed.includes('pomerig')?'afternoon':'morning'):'official',secondDriver:!!s.secondDriver,secondDriverAmount:Number(s.secondDriverTaxable||0),secondDriverCashAmount:Number(s.secondDriverCash||0),secondDriverAssignments:assignments,fiscalRegime:'flat',taxRateFirst:5,taxRateAfter:15,inpsRate:Number(s.inpsRate??24)}
     };
   }
   function normalizeRevenue(item) {
@@ -132,7 +132,7 @@
       expenses: Array.isArray(data?.expenses) ? data.expenses.map(normalizeExpense) : [],
       holidays: Array.isArray(data?.holidays) ? data.holidays : [],
       reminderLog: data?.reminderLog && typeof data.reminderLog === 'object' && !Array.isArray(data.reminderLog) ? data.reminderLog : {},
-      settings: {...base.settings, ...incomingSettings, secondDriverAssignments:assignments, name: incomingSettings.name || name || base.settings.name, cardOnly:undefined}
+      settings: {...base.settings, ...incomingSettings, fiscalRegime:incomingSettings.fiscalRegime==='ordinary'?'ordinary':'flat', taxRateFirst:5, taxRateAfter:15, secondDriverAssignments:assignments, name: incomingSettings.name || name || base.settings.name, cardOnly:undefined}
     };
   }
   function save() {
@@ -225,15 +225,86 @@
     $$('.auth-tab').forEach(x => x.classList.toggle('active', x === btn));
     $('#loginForm').classList.toggle('hidden', btn.dataset.authTab !== 'login');
     $('#registerForm').classList.toggle('hidden', btn.dataset.authTab !== 'register');
+    if(btn.dataset.authTab === 'register') setRegistrationStep(1);
   }));
+  let registrationStep=1;
+  function activityYearFor(year,startYear) {
+    return Math.max(1,Number(year)-Number(startYear||year)+1);
+  }
+  function automaticFlatTaxRate(year,startYear) {
+    return activityYearFor(year,startYear)<=5?5:15;
+  }
+  function fiscalSummary(regime,startYear,year=Number(currentYear)) {
+    if(regime==='ordinary') return '<strong>Regime ordinario</strong><span>Il Consuntivo calcola l’INPS ma non applica automaticamente l’IRPEF, che dipende dalla situazione fiscale complessiva.</span>';
+    const activityYear=activityYearFor(year,startYear),rate=automaticFlatTaxRate(year,startYear);
+    return `<strong>Forfettario · aliquota automatica ${pct(rate)}</strong><span>Anno ${activityYear} di attività: ${activityYear<=5?'aliquota start-up del 5%':'aliquota ordinaria del 15%'}.</span>`;
+  }
+  function updateRegistrationFiscalSummary() {
+    $('#registerFiscalSummary').innerHTML=fiscalSummary($('#registerFiscalRegime').value,Number($('#registerStartYear').value)||Number(currentYear));
+  }
+  function setRegistrationStep(step) {
+    registrationStep=step;
+    $$('[data-register-step]').forEach(el=>el.classList.toggle('hidden',Number(el.dataset.registerStep)!==step));
+    const secondStepActive=step===2,thirdStepActive=step===3;
+    $$('#registerLicense, #registerStartYear, #registerLicenseType, #registerShiftMode, #registerSecondDriver').forEach(field=>field.disabled=!secondStepActive);
+    $('#registerFiscalRegime').disabled=!thirdStepActive;
+    if(secondStepActive)updateRegistrationSecondDriverFields();
+    else $$('#registerSecondDriverYear, #registerSecondDriverMonthGrid input').forEach(field=>field.disabled=true);
+    if(thirdStepActive)updateRegistrationFiscalSummary();
+    $$('[data-register-indicator]').forEach(el=>{
+      const indicator=Number(el.dataset.registerIndicator),active=indicator===step,complete=indicator<step;
+      el.classList.toggle('active',active); el.classList.toggle('complete',complete);
+      active?el.setAttribute('aria-current','step'):el.removeAttribute('aria-current');
+    });
+    const target=$(`[data-register-step="${step}"] input:not([type="checkbox"]), [data-register-step="${step}"] select`);
+    setTimeout(()=>target?.focus(),0);
+  }
+  function validateRegistrationStep(step) {
+    const fields=$$(`[data-register-step="${step}"] input, [data-register-step="${step}"] select`).filter(field=>!field.disabled);
+    for(const field of fields) if(!field.checkValidity()){field.reportValidity();return false;}
+    return true;
+  }
+  function selectedRegistrationSecondDriverMonths() {
+    return $$('#registerSecondDriverMonthGrid input:checked').map(input=>input.value).sort();
+  }
+  function renderRegistrationSecondDriverAssignments() {
+    const enabled=$('#registerSecondDriver').checked,selected=new Set(selectedRegistrationSecondDriverMonths());
+    $('#registerSecondDriverMonthGrid').innerHTML=monthNames.map((name,index)=>{const month=pad(index+1),checked=selected.has(month);return `<label class="month-assignment ${checked?'selected':''}"><input type="checkbox" value="${month}" ${checked?'checked':''} ${enabled?'':'disabled'}><span>${name.slice(0,3)}</span></label>`;}).join('');
+    const count=selected.size;
+    $('#registerSecondDriverAssignmentSummary').innerHTML=enabled?`<strong>${count} ${count===1?'mese assegnato':'mesi assegnati'} nel ${currentYear}</strong><span>Potrai configurare i compensi della seconda guida nelle Impostazioni.</span>`:'<strong>Seconda guida non attiva</strong><span>Attiva il flag per selezionare i mesi effettivamente assegnati nell’anno in corso.</span>';
+  }
+  function updateRegistrationSecondDriverFields() {
+    const enabled=$('#registerSecondDriver').checked,container=$('#registerSecondDriverFields');
+    container.classList.toggle('enabled',enabled); container.setAttribute('aria-disabled',String(!enabled));
+    $('#registerSecondDriverYear').disabled=!enabled;
+    renderRegistrationSecondDriverAssignments();
+  }
+  $('#registerStartYear').value=currentYear; $('#registerStartYear').max=currentYear;
+  $('#registerSecondDriverYear').value=currentYear;
+  renderRegistrationSecondDriverAssignments(); updateRegistrationFiscalSummary();
+  $('#registerNext').addEventListener('click',()=>{if(validateRegistrationStep(1))setRegistrationStep(2);});
+  $('#registerBack').addEventListener('click',()=>setRegistrationStep(1));
+  $('#registerLicenseNext').addEventListener('click',()=>{if(validateRegistrationStep(2))setRegistrationStep(3);});
+  $('#registerFiscalBack').addEventListener('click',()=>setRegistrationStep(2));
+  $('#registerSecondDriver').addEventListener('change',updateRegistrationSecondDriverFields);
+  $('#registerSecondDriverMonthGrid').addEventListener('change',renderRegistrationSecondDriverAssignments);
+  $('#registerStartYear').addEventListener('input',updateRegistrationFiscalSummary);
+  $('#registerFiscalRegime').addEventListener('change',updateRegistrationFiscalSummary);
+  $('#registerTaxCode').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);});
   $('#registerForm').addEventListener('submit', async e => {
     e.preventDefault();
+    if(registrationStep===1){if(validateRegistrationStep(1))setRegistrationStep(2);return;}
+    if(registrationStep===2){if(validateRegistrationStep(2))setRegistrationStep(3);return;}
+    if(!validateRegistrationStep(3))return;
     const name = $('#registerName').value.trim();
+    const firstName=$('#registerFirstName').value.trim(),lastName=$('#registerLastName').value.trim(),taxCode=$('#registerTaxCode').value.trim().toUpperCase();
     const email = $('#registerEmail').value.trim().toLowerCase();
     const password = $('#registerPassword').value;
     if (store.accounts[email]) return toast('Esiste già un profilo con questa email.');
     const salt = uuid();
-    store.accounts[email] = {name, salt, hash:await hashPassword(password, salt), createdAt:new Date().toISOString(), data:defaultData(name)};
+    const data=defaultData(name),secondDriver=$('#registerSecondDriver').checked,assignedMonths=secondDriver?selectedRegistrationSecondDriverMonths():[],startYear=Number($('#registerStartYear').value)||Number(currentYear),fiscalRegime=$('#registerFiscalRegime').value==='ordinary'?'ordinary':'flat';
+    data.settings={...data.settings,name,firstName,lastName,taxCode,license:Number.parseInt($('#registerLicense').value,10),startYear,fiscalRegime,taxRateFirst:5,taxRateAfter:15,licenseType:$('#registerLicenseType').value||'ordinary',shiftMode:$('#registerShiftMode').value||'official',secondDriver,secondDriverAssignments:assignedMonths.length?{[currentYear]:assignedMonths}:{}};
+    store.accounts[email] = {name, salt, hash:await hashPassword(password, salt), createdAt:new Date().toISOString(), data};
     persistStore(); userEmail = email; localStorage.setItem(SESSION_KEY, email); enterApp(); toast('Profilo creato. Benvenuto!');
   });
   $('#loginForm').addEventListener('submit', async e => {
@@ -697,33 +768,34 @@
   }
   function renderReport() {
     const f=reportFilter(), d=totals(f.type,f.value), s=state.settings;
-    const reportYear=Number(f.value.slice(0,4)), activityYear=Math.max(1,reportYear-Number(s.startYear||reportYear)+1);
-    const effectiveTaxRate=activityYear<=5?Number(s.taxRateFirst??s.taxRate??5):Number(s.taxRateAfter??10);
+    const reportYear=Number(f.value.slice(0,4)), activityYear=activityYearFor(reportYear,s.startYear||reportYear),isFlat=s.fiscalRegime!=='ordinary';
+    const effectiveTaxRate=isFlat?automaticFlatTaxRate(reportYear,s.startYear||reportYear):0;
     const secondDriver=secondDriverForReport(f), secondDriverIncome=secondDriver.income;
     const totalIncome=d.netRevenue+secondDriverIncome;
     const grossBase = d.taxableRevenue + secondDriver.taxableIncome;
-    const taxableBase = grossBase * Number(s.profitability)/100;
+    const taxableBase = isFlat?grossBase*Number(s.profitability)/100:Math.max(0,grossBase-d.expenseTotal);
     const variableInps = taxableBase * Number(s.inpsRate)/100;
     const fixedInps = Number(s.inpsFixed||0) * f.months/12;
     const inps = variableInps + fixedInps;
     const afterInps = Math.max(0,taxableBase-inps);
-    const tax = afterInps * effectiveTaxRate/100;
+    const tax = isFlat?afterInps*effectiveTaxRate/100:0;
     const reserve = inps+tax;
     const net = totalIncome-d.expenseTotal-reserve;
-    $('#reportHero').innerHTML=`<div><p class="eyebrow">ACCANTONAMENTO STIMATO · ${esc(f.label).toUpperCase()}</p><h3>${money(reserve)}</h3><p>INPS e imposta sostitutiva calcolati sulla sola base imponibile. Disponibile stimato dopo fee, costi e accantonamento: <strong>${money(net)}</strong>.</p></div><aside><div><span>Incassi taxi lordi</span><strong>${money(d.revenueTotal)}</strong></div>${d.platformFees?`<div><span>Fee piattaforme</span><strong>− ${money(d.platformFees)}</strong></div>`:''}${s.secondDriver?`<div><span>Seconda guida imponibile</span><strong>+ ${money(secondDriver.taxableIncome)}</strong></div><div><span>Seconda guida contanti</span><strong>+ ${money(secondDriver.cashIncome)}</strong></div>`:''}<div><span>Spese pagate</span><strong>− ${money(d.expenseTotal)}</strong></div><div><span>Accantonamento</span><strong>− ${money(reserve)}</strong></div></aside>`;
+    const fiscalCopy=isFlat?'INPS e imposta sostitutiva calcolati sulla base imponibile.':'Regime ordinario: l’accantonamento include solo l’INPS; IRPEF, addizionali e deduzioni non sono stimate automaticamente.';
+    $('#reportHero').innerHTML=`<div><p class="eyebrow">ACCANTONAMENTO STIMATO · ${esc(f.label).toUpperCase()}</p><h3>${money(reserve)}</h3><p>${fiscalCopy} Disponibile stimato ${isFlat?'dopo fee, costi e accantonamento':'prima dell’IRPEF'}: <strong>${money(net)}</strong>.</p></div><aside><div><span>Incassi taxi lordi</span><strong>${money(d.revenueTotal)}</strong></div>${d.platformFees?`<div><span>Fee piattaforme</span><strong>− ${money(d.platformFees)}</strong></div>`:''}${s.secondDriver?`<div><span>Seconda guida imponibile</span><strong>+ ${money(secondDriver.taxableIncome)}</strong></div><div><span>Seconda guida contanti</span><strong>+ ${money(secondDriver.cashIncome)}</strong></div>`:''}<div><span>Spese pagate</span><strong>− ${money(d.expenseTotal)}</strong></div><div><span>Accantonamento${isFlat?'':' INPS'}</span><strong>− ${money(reserve)}</strong></div></aside>`;
     const assignmentText=!s.secondDriver?'Non attiva nelle impostazioni':secondDriver.count?`${secondDriver.count} ${secondDriver.count===1?'mese assegnato':'mesi assegnati'}`:f.type==='month'?'Mese non assegnato':'Nessun mese assegnato nell’anno';
-    $('#reportBreakdown').innerHTML=`<div class="report-card"><span>Ricavi tracciati</span><strong>${money(d.cardLike)}</strong><small>Carta, Uber, FreeNow e ITTaxi · inclusi nella base</small></div><div class="report-card"><span>Ricavi contanti</span><strong>${money(d.cash)}</strong><small>Sempre inclusi nella base</small></div><div class="report-card"><span>Ricavi Altro</span><strong>${money(d.other)}</strong><small>Sempre esclusi dalla base</small></div><div class="report-card"><span>Fee piattaforme</span><strong>− ${money(d.platformFees)}</strong><small>Uber 7% · FreeNow 10,4%</small></div><div class="report-card"><span>Seconda guida imponibile</span><strong>${money(secondDriver.taxableIncome)}</strong><small>${assignmentText}${secondDriver.count?' · incluso nella base':''}</small></div><div class="report-card"><span>Seconda guida contanti</span><strong>${money(secondDriver.cashIncome)}</strong><small>${assignmentText} · sempre escluso dalla base</small></div><div class="report-card"><span>Costo INPS</span><strong>${money(inps)}</strong><small>${pct(s.inpsRate)} sulla base + quota fissa</small></div><div class="report-card"><span>Imposta sostitutiva</span><strong>${money(tax)}</strong><small>${pct(effectiveTaxRate)} · anno ${activityYear} di attività</small></div>`;
-    $('#formulaSteps').innerHTML=`<div class="formula-step"><i>1</i><span>Ricavi imponibili (tracciati + contanti + seconda guida imponibile)</span><strong>${money(grossBase)}</strong></div><div class="formula-step"><i>2</i><span>Base imponibile × coefficiente ${pct(s.profitability)}</span><strong>${money(taxableBase)}</strong></div><div class="formula-step"><i>3</i><span>INPS variabile ${pct(s.inpsRate)} + quota fissa ${money(fixedInps)}</span><strong>− ${money(inps)}</strong></div><div class="formula-step"><i>4</i><span>Base dopo deduzione INPS</span><strong>${money(afterInps)}</strong></div><div class="formula-step"><i>5</i><span>Imposta sostitutiva ${pct(effectiveTaxRate)} (anno ${activityYear})</span><strong>${money(tax)}</strong></div>`;
-    renderReportDetail(f,d,secondDriver,reserve,net);
+    $('#reportBreakdown').innerHTML=`<div class="report-card"><span>Ricavi tracciati</span><strong>${money(d.cardLike)}</strong><small>Carta, Uber, FreeNow e ITTaxi · inclusi nella base</small></div><div class="report-card"><span>Ricavi contanti</span><strong>${money(d.cash)}</strong><small>Sempre inclusi nella base</small></div><div class="report-card"><span>Ricavi Altro</span><strong>${money(d.other)}</strong><small>Sempre esclusi dalla base</small></div><div class="report-card"><span>Fee piattaforme</span><strong>− ${money(d.platformFees)}</strong><small>Uber 7% · FreeNow 10,4%</small></div><div class="report-card"><span>Seconda guida imponibile</span><strong>${money(secondDriver.taxableIncome)}</strong><small>${assignmentText}${secondDriver.count?' · incluso nella base':''}</small></div><div class="report-card"><span>Seconda guida contanti</span><strong>${money(secondDriver.cashIncome)}</strong><small>${assignmentText} · sempre escluso dalla base</small></div><div class="report-card"><span>Costo INPS</span><strong>${money(inps)}</strong><small>${pct(s.inpsRate)} sulla base + quota fissa</small></div>${isFlat?`<div class="report-card"><span>Imposta sostitutiva</span><strong>${money(tax)}</strong><small>${pct(effectiveTaxRate)} · anno ${activityYear} di attività</small></div>`:'<div class="report-card"><span>IRPEF</span><strong>Da calcolare</strong><small>Non inclusa nell’accantonamento automatico</small></div>'}`;
+    $('#formulaSteps').innerHTML=isFlat?`<div class="formula-step"><i>1</i><span>Ricavi imponibili (tracciati + contanti + seconda guida imponibile)</span><strong>${money(grossBase)}</strong></div><div class="formula-step"><i>2</i><span>Base imponibile × coefficiente ${pct(s.profitability)}</span><strong>${money(taxableBase)}</strong></div><div class="formula-step"><i>3</i><span>INPS variabile ${pct(s.inpsRate)} + quota fissa ${money(fixedInps)}</span><strong>− ${money(inps)}</strong></div><div class="formula-step"><i>4</i><span>Base dopo deduzione INPS</span><strong>${money(afterInps)}</strong></div><div class="formula-step"><i>5</i><span>Imposta sostitutiva ${pct(effectiveTaxRate)} (anno ${activityYear})</span><strong>${money(tax)}</strong></div>`:`<div class="formula-step"><i>1</i><span>Ricavi imponibili</span><strong>${money(grossBase)}</strong></div><div class="formula-step"><i>2</i><span>Base INPS provvisoria (ricavi − spese registrate)</span><strong>${money(taxableBase)}</strong></div><div class="formula-step"><i>3</i><span>INPS stimata ${pct(s.inpsRate)} + quota fissa ${money(fixedInps)}</span><strong>− ${money(inps)}</strong></div><div class="formula-step"><i>4</i><span>IRPEF e addizionali</span><strong>Non stimate</strong></div><div class="formula-step"><i>5</i><span>Disponibile prima dell’IRPEF</span><strong>${money(net)}</strong></div>`;
+    renderReportDetail(f,d,secondDriver,reserve,net,isFlat);
   }
-  function renderReportDetail(filter,data,secondDriver,reserve,net) {
+  function renderReportDetail(filter,data,secondDriver,reserve,net,isFlat) {
     const revenues=[...data.revenues].sort((a,b)=>a.date.localeCompare(b.date));
     const expenses=[...data.expenses].sort((a,b)=>a.date.localeCompare(b.date));
     $('#reportDetailTitle').textContent=filter.type==='month'?`Movimenti di ${filter.label}`:'Seleziona un mese per l’esportazione dettagliata';
     $('#reportDetailCount').textContent=`${revenues.length+expenses.length} movimenti`;
     const revenueRows=revenues.length?revenues.map(r=>{const method=revenueMethod(r.method),fee=Number(r.amount)*method.fee/100;return `<tr><td>${dateLabel(r.date)}</td><td>${esc(r.shift||'Non indicato')}</td><td>${esc(r.note||'—')}</td><td>${method.label}${fee?` · fee ${money(fee)}`:''}</td><td class="num">${money(r.amount)}</td></tr>`;}).join(''):'<tr><td colspan="5" class="muted">Nessun incasso nel mese.</td></tr>';
     const expenseRows=expenses.length?expenses.map(x=>`<tr><td>${dateLabel(x.date)}</td><td>${esc(x.category||'Spesa')}</td><td>${esc(x.note||'—')}</td><td>${x.status==='planned'?'Pianificata':'Pagata'} · ${x.method==='card'?'Carta':'Contanti'}</td><td class="num">${money(x.amount)}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">Nessuna spesa pagata nel mese.</td></tr>';
-    $('#reportDetailBody').innerHTML=`<div class="detail-summary"><div><span>Incassi taxi lordi</span><strong>${money(data.revenueTotal)}</strong><small>Fee ${money(data.platformFees)}</small></div><div><span>Seconda guida imponibile</span><strong>${money(secondDriver.taxableIncome)}</strong></div><div><span>Seconda guida contanti</span><strong>${money(secondDriver.cashIncome)}</strong><small>Non imponibile</small></div><div><span>Spese pagate</span><strong>${money(data.expenseTotal)}</strong></div><div><span>Accantonamento</span><strong>${money(reserve)}</strong></div><div><span>Disponibile stimato</span><strong>${money(net)}</strong></div></div><div class="detail-table-block"><h4>Incassi</h4><div class="table-wrap"><table><thead><tr><th>Data</th><th>Turno</th><th>Note</th><th>Tipologia</th><th class="num">Importo lordo</th></tr></thead><tbody>${revenueRows}</tbody></table></div></div><div class="detail-table-block"><h4>Spese pagate</h4><div class="table-wrap"><table><thead><tr><th>Data</th><th>Categoria</th><th>Note</th><th>Stato e metodo</th><th class="num">Importo</th></tr></thead><tbody>${expenseRows}</tbody></table></div></div>`;
+    $('#reportDetailBody').innerHTML=`<div class="detail-summary"><div><span>Incassi taxi lordi</span><strong>${money(data.revenueTotal)}</strong><small>Fee ${money(data.platformFees)}</small></div><div><span>Seconda guida imponibile</span><strong>${money(secondDriver.taxableIncome)}</strong></div><div><span>Seconda guida contanti</span><strong>${money(secondDriver.cashIncome)}</strong><small>Non imponibile</small></div><div><span>Spese pagate</span><strong>${money(data.expenseTotal)}</strong></div><div><span>Accantonamento</span><strong>${money(reserve)}</strong></div><div><span>${isFlat?'Disponibile stimato':'Disponibile prima IRPEF'}</span><strong>${money(net)}</strong></div></div><div class="detail-table-block"><h4>Incassi</h4><div class="table-wrap"><table><thead><tr><th>Data</th><th>Turno</th><th>Note</th><th>Tipologia</th><th class="num">Importo lordo</th></tr></thead><tbody>${revenueRows}</tbody></table></div></div><div class="detail-table-block"><h4>Spese pagate</h4><div class="table-wrap"><table><thead><tr><th>Data</th><th>Categoria</th><th>Note</th><th>Stato e metodo</th><th class="num">Importo</th></tr></thead><tbody>${expenseRows}</tbody></table></div></div>`;
   }
   $('#reportYear').addEventListener('change',renderReport); $('#reportMonth').addEventListener('change',renderReport);
   function printMonthlyReport(mode) {
@@ -746,13 +818,20 @@
     $('#settingsSecondDriverYear').innerHTML=[...years].sort((a,b)=>b-a).map(y=>`<option value="${y}" ${y===selectedSecondDriverYear?'selected':''}>${y}</option>`).join('');
   }
   function renderSecondDriverAssignments() {
-    const assigned=assignedSecondDriverMonths(selectedSecondDriverYear), amount=Number($('#settingsSecondDriverAmount').value)||0, cashAmount=Number($('#settingsSecondDriverCashAmount').value)||0;
+    const enabled=$('#settingsSecondDriver').checked,assigned=assignedSecondDriverMonths(selectedSecondDriverYear), amount=Number($('#settingsSecondDriverAmount').value)||0, cashAmount=Number($('#settingsSecondDriverCashAmount').value)||0;
     $('#secondDriverMonthGrid').innerHTML=monthNames.map((name,index)=>{
       const month=pad(index+1), checked=assigned.includes(month);
-      return `<label class="month-assignment ${checked?'selected':''}"><input type="checkbox" value="${month}" ${checked?'checked':''}><span>${name.slice(0,3)}</span></label>`;
+      return `<label class="month-assignment ${checked?'selected':''}"><input type="checkbox" value="${month}" ${checked?'checked':''} ${enabled?'':'disabled'}><span>${name.slice(0,3)}</span></label>`;
     }).join('');
     $('#secondDriverAssignmentSummary').innerHTML=`<strong>${assigned.length} ${assigned.length===1?'mese assegnato':'mesi assegnati'} nel ${selectedSecondDriverYear}</strong><span>Imponibile ${money(assigned.length*amount)} · Contanti non imponibili ${money(assigned.length*cashAmount)} · Totale ${money(assigned.length*(amount+cashAmount))}</span>`;
   }
+  function updateSettingsSecondDriverFields() {
+    const enabled=$('#settingsSecondDriver').checked,container=$('#settingsSecondDriverFields');
+    container.classList.toggle('enabled',enabled); container.setAttribute('aria-disabled',String(!enabled));
+    $$('#settingsSecondDriverAmount, #settingsSecondDriverCashAmount, #settingsSecondDriverYear').forEach(field=>field.disabled=!enabled);
+    renderSecondDriverAssignments();
+  }
+  $('#settingsSecondDriver').addEventListener('change',updateSettingsSecondDriverFields);
   $('#settingsSecondDriverYear').addEventListener('change',e=>{selectedSecondDriverYear=e.target.value; renderSecondDriverAssignments();});
   $('#settingsSecondDriverAmount').addEventListener('input',renderSecondDriverAssignments);
   $('#settingsSecondDriverCashAmount').addEventListener('input',renderSecondDriverAssignments);
@@ -766,17 +845,24 @@
 
   function settingsToForm() {
     const s=state.settings;
-    $('#settingsName').value=s.name||''; $('#settingsBusiness').value=s.business||''; $('#settingsCurrency').value=s.currency||'EUR';
+    $('#settingsName').value=s.name||''; $('#settingsFirstName').value=s.firstName||''; $('#settingsLastName').value=s.lastName||''; $('#settingsTaxCode').value=(s.taxCode||'').toUpperCase(); $('#settingsBusiness').value=s.business||''; $('#settingsCurrency').value=s.currency||'EUR';
     $('#settingsLicense').value=s.license||''; $('#settingsLicenseType').value=s.licenseType||'ordinary'; $('#settingsShiftMode').value=s.shiftMode||'official';
     $('#settingsSecondDriver').checked=!!s.secondDriver; $('#settingsSecondDriverAmount').value=s.secondDriverAmount||0; $('#settingsSecondDriverCashAmount').value=s.secondDriverCashAmount||0;
-    $('#settingsStartYear').value=s.startYear||currentYear; $('#settingsTaxRateFirst').value=s.taxRateFirst??s.taxRate??5; $('#settingsTaxRateAfter').value=s.taxRateAfter??10; $('#settingsProfitability').value=s.profitability; $('#settingsInpsRate').value=s.inpsRate; $('#settingsInpsFixed').value=s.inpsFixed;
+    $('#settingsStartYear').value=s.startYear||currentYear; $('#settingsStartYear').max=currentYear; $('#settingsFiscalRegime').value=s.fiscalRegime==='ordinary'?'ordinary':'flat'; $('#settingsProfitability').value=s.profitability; $('#settingsInpsRate').value=s.inpsRate; $('#settingsInpsFixed').value=s.inpsFixed;
     $('#settingsExpenseReminders').checked=s.expenseReminders!==false; updateNotificationStatus();
-    populateSecondDriverYears(); renderSecondDriverAssignments();
+    populateSecondDriverYears(); updateSettingsSecondDriverFields(); updateSettingsFiscalSummary();
   }
+  function updateSettingsFiscalSummary() {
+    $('#settingsFiscalSummary').innerHTML=fiscalSummary($('#settingsFiscalRegime').value,Number($('#settingsStartYear').value)||Number(currentYear));
+  }
+  $('#settingsFiscalRegime').addEventListener('change',updateSettingsFiscalSummary);
+  $('#settingsStartYear').addEventListener('input',updateSettingsFiscalSummary);
+  $('#settingsTaxCode').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);});
   $('#saveSettings').addEventListener('click',()=>{
     const name=$('#settingsName').value.trim(); if(!name) return toast('Inserisci un nome visualizzato.');
+    const taxCode=$('#settingsTaxCode').value.trim().toUpperCase(); if(taxCode&&!/^[A-Z0-9]{16}$/.test(taxCode))return toast('Il codice fiscale deve contenere 16 caratteri alfanumerici.');
     const license=Number.parseInt($('#settingsLicense').value,10)||'';
-    state.settings={...state.settings,name,business:$('#settingsBusiness').value.trim(),currency:$('#settingsCurrency').value,license,licenseType:$('#settingsLicenseType').value,shiftMode:$('#settingsShiftMode').value,secondDriver:$('#settingsSecondDriver').checked,secondDriverAmount:Number($('#settingsSecondDriverAmount').value)||0,secondDriverCashAmount:Number($('#settingsSecondDriverCashAmount').value)||0,startYear:Number($('#settingsStartYear').value),taxRateFirst:Number($('#settingsTaxRateFirst').value),taxRateAfter:Number($('#settingsTaxRateAfter').value),profitability:Number($('#settingsProfitability').value),inpsRate:Number($('#settingsInpsRate').value),inpsFixed:Number($('#settingsInpsFixed').value),expenseReminders:$('#settingsExpenseReminders').checked};
+    state.settings={...state.settings,name,firstName:$('#settingsFirstName').value.trim(),lastName:$('#settingsLastName').value.trim(),taxCode,business:$('#settingsBusiness').value.trim(),currency:$('#settingsCurrency').value,license,licenseType:$('#settingsLicenseType').value,shiftMode:$('#settingsShiftMode').value,secondDriver:$('#settingsSecondDriver').checked,secondDriverAmount:Number($('#settingsSecondDriverAmount').value)||0,secondDriverCashAmount:Number($('#settingsSecondDriverCashAmount').value)||0,startYear:Number($('#settingsStartYear').value)||Number(currentYear),fiscalRegime:$('#settingsFiscalRegime').value==='ordinary'?'ordinary':'flat',taxRateFirst:5,taxRateAfter:15,profitability:Number($('#settingsProfitability').value),inpsRate:Number($('#settingsInpsRate').value),inpsFixed:Number($('#settingsInpsFixed').value),expenseReminders:$('#settingsExpenseReminders').checked};
     delete state.settings.cardOnly;
     syncMandatoryHolidays();
     save(); syncIdentity(); renderAll(); checkExpenseReminders({announce:false}); toast('Impostazioni aggiornate.');

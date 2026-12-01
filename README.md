@@ -1,6 +1,27 @@
-# Attivtaxi 4.0.1
+# Attivtaxi 4.2.0
 
 PWA statica per gestire incassi, spese, ferie, proiezioni e accantonamenti fiscali di un'attività taxi.
+
+## Aggiornamento 4.2.0
+
+- registrazione riorganizzata in tre passaggi sequenziali: **Anagrafica**, **Licenza Taxi** e **Regime fiscale**;
+- aggiunto l’**anno di inizio attività** nello step Licenza Taxi;
+- tipo licenza predefinito **Ordinaria** e gestione turni predefinita **Turnazione ufficiale**;
+- l’attivazione della seconda guida abilita la selezione dei mesi effettivamente assegnati; l’anno di assegnazione è automaticamente quello corrente;
+- scelta tra regime **Forfettario** e **Ordinario**;
+- nel forfettario l’aliquota è automatica: **5% nei primi 5 anni**, **15% dal 6° anno**, in base all’anno di inizio attività;
+- Impostazioni e Consuntivo sono sincronizzati col regime scelto; in regime ordinario l’app non applica impropriamente l’imposta sostitutiva e segnala che l’IRPEF non è inclusa nella stima;
+- i profili precedenti vengono migrati come forfettari con aliquote automatiche 5%/15%, senza perdita dei movimenti.
+
+## Aggiornamento 4.1.0
+
+- registrazione riorganizzata in due passaggi sequenziali: **Anagrafica** e **Licenza Taxi**;
+- Anagrafica con nome visualizzato, nome, cognome, codice fiscale e credenziali di accesso;
+- Licenza Taxi con numero, tipo licenza predefinito **Ordinaria** e gestione turni predefinita **Turnazione ufficiale**;
+- opzione **Seconda guida attiva** con abilitazione condizionale di compenso imponibile, quota in contanti non imponibile, anno e mesi effettivamente assegnati;
+- i dati raccolti in registrazione alimentano direttamente le stesse impostazioni e logiche di turnazione già usate dall'app;
+- nome, cognome e codice fiscale sono modificabili successivamente nelle Impostazioni;
+- i profili creati con versioni precedenti restano compatibili e ricevono i nuovi campi vuoti senza perdita di dati.
 
 ## Aggiornamento 4.0.1
 
@@ -172,6 +193,4 @@ Questa versione è un'app statica: account, password e dati sono conservati loca
 
 ## Avvertenza fiscale
 
-I calcoli del Consuntivo sono stime gestionali basate su aliquote personalizzabili. Verificare regime, contributi e imposte con il proprio consulente fiscale
-
-Attivtaxi 4.0.1
+I calcoli del Consuntivo sono stime gestionali basate su aliquote personalizzabili. Verificare regime, contributi e imposte con il proprio consulente fiscale.
