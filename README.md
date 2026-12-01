@@ -172,4 +172,6 @@ Questa versione è un'app statica: account, password e dati sono conservati loca
 
 ## Avvertenza fiscale
 
-I calcoli del Consuntivo sono stime gestionali basate su aliquote personalizzabili. Verificare regime, contributi e imposte con il proprio consulente fiscale.
+I calcoli del Consuntivo sono stime gestionali basate su aliquote personalizzabili. Verificare regime, contributi e imposte con il proprio consulente fiscale
+
+Attivtaxi 4.0.1
