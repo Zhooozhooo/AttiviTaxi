@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '4.3.0';
+  const APP_VERSION = '4.4.0';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const SHIFT_PDF_DB = 'taxiLedger.documents.v1';
   const shiftRules = window.TAXI_SHIFT_RULES;
@@ -575,38 +575,37 @@
     legend.push('<span><i class="mandatory"></i>Riposo imposto</span><span><i class="personal"></i>Ferie personali</span><span><i class="shift"></i>Turno previsto</span>');
     $('#homeMonthLegend').innerHTML=legend.join('');
   }
-  function homeYearMonth(year,monthIndex) {
-    const month=pad(monthIndex+1),value=`${year}-${month}`,first=new Date(Number(year),monthIndex,1,12),days=new Date(Number(year),monthIndex+1,0,12).getDate(),offset=(first.getDay()+6)%7,data=homeTransactionTotals('month',value),cells=[];
-    for(let index=0;index<42;index++) {
-      const day=index-offset+1;
-      if(day<1||day>days){cells.push('<span class="home-year-day outside"></span>');continue;}
-      const dateISO=`${value}-${pad(day)}`,dayData=homeTransactionTotals('day',dateISO),holidays=holidaysForDate(dateISO),shift=shiftForDate(dateISO),date=parseDate(dateISO),markers=[];
-      if(homeIncludes('revenues')&&dayData.revenues.length)markers.push('<i class="revenue"></i>');
-      if(homeIncludes('expenses')&&dayData.expenses.some(x=>expenseStatus(x.status)==='paid'))markers.push('<i class="expense"></i>');
-      if(homeIncludes('expenses')&&dayData.expenses.some(x=>expenseStatus(x.status)==='planned'))markers.push('<i class="planned"></i>');
-      if(holidays.length)markers.push('<i class="holiday"></i>'); if(shift)markers.push('<i class="shift"></i>');
-      const classes=['home-year-day']; if(dateISO===today)classes.push('today');if(date.getDay()===0||date.getDay()===6)classes.push('weekend');if(holidays.length)classes.push('has-holiday');
-      const title=[dateLabel(dateISO),dayData.revenues.length?`Incassi ${money(dayData.revenue)}`:'',dayData.expenses.length?`Spese ${money(dayData.paid)}`:'',...holidays.map(h=>h.name),shift?.name||''].filter(Boolean).join(' · ');
-      cells.push(`<button class="${classes.join(' ')}" type="button" data-home-date="${dateISO}" title="${esc(title)}"><b>${day}</b><span>${markers.join('')}</span></button>`);
+  function homeYearMonth(year,monthIndex,maxPrimary) {
+    const value=`${year}-${pad(monthIndex+1)}`,data=homeTransactionTotals('month',value);
+    const paid=data.expenses.filter(x=>expenseStatus(x.status)==='paid');
+    const planned=data.expenses.filter(x=>expenseStatus(x.status)==='planned');
+    let primary,details;
+    if(homeTypeFilter==='revenues') {
+      primary=data.revenue;
+      details=`${data.revenues.length} ${data.revenues.length===1?'movimento':'movimenti'}`;
+    } else if(homeTypeFilter==='expenses') {
+      primary=data.paid;
+      details=`${paid.length} ${paid.length===1?'pagata':'pagate'}${planned.length?` · ${planned.length} ${planned.length===1?'pianificata':'pianificate'}`:''}`;
+    } else {
+      primary=data.net;
+      details=`${data.revenues.length} incassi · ${paid.length} spese`;
     }
-    const amount=homeTypeFilter==='revenues'?money(data.revenue):homeTypeFilter==='expenses'?`${money(data.paid)} · ${money(data.planned)} pian.`:`${money(data.revenue)} / ${money(data.paid)} · netto ${money(data.net)}`;
-    return `<article class="home-year-month"><button class="home-year-month-heading" type="button" data-home-month="${value}"><span>${monthNames[monthIndex]}</span><strong>${amount}</strong></button><div class="home-year-weekdays" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span></div><div class="home-year-days">${cells.join('')}</div></article>`;
+    const width=maxPrimary?Math.min(100,Math.abs(primary)/maxPrimary*100):0;
+    return `<button class="annual-month-card home-annual-month-card" type="button" data-home-month="${value}"><span>${monthNames[monthIndex]}</span><strong>${money(primary)}</strong><small>${details}</small><i aria-hidden="true"><b style="width:${width}%"></b></i></button>`;
   }
   function renderHomeYear() {
     const value=String(homePeriodValue()),data=homeTransactionTotals('year',value);
-    $('#homeYearTitle').textContent=`Calendario ${value} · ${homeTypeLabel()}`;
+    const title=homeTypeFilter==='revenues'?'Incassi':homeTypeFilter==='expenses'?'Spese':'Saldo operativo';
+    $('#homeYearTitle').textContent=`${title} ${value} per mese`;
     $('#homeYearTotal').textContent=homeTotalLabel(data);
-    const summary=[];
-    if(homeIncludes('revenues'))summary.push(`<div><span>Incassi</span><strong>${money(data.revenue)}</strong><small>${data.revenues.length} movimenti</small></div>`);
-    if(homeIncludes('expenses'))summary.push(`<div><span>Spese pagate</span><strong>${money(data.paid)}</strong><small>${data.expenses.filter(x=>expenseStatus(x.status)==='paid').length} movimenti</small></div><div><span>Spese pianificate</span><strong>${money(data.planned)}</strong><small>${data.expenses.filter(x=>expenseStatus(x.status)==='planned').length} scadenze</small></div>`);
-    if(homeTypeFilter==='all')summary.push(`<div class="accent"><span>Saldo operativo</span><strong>${money(data.net)}</strong><small>Incassi − spese pagate</small></div>`);
-    $('#homeYearSummary').innerHTML=summary.join('');
-    $('#homeYearGrid').innerHTML=monthNames.map((_,index)=>homeYearMonth(value,index)).join('');
-    const legend=[];
-    if(homeIncludes('revenues'))legend.push('<span><i class="revenue"></i>Incassi</span>');
-    if(homeIncludes('expenses'))legend.push('<span><i class="expense"></i>Spese pagate</span><span><i class="planned"></i>Spese pianificate</span>');
-    legend.push('<span><i class="holiday"></i>Ferie / riposo</span><span><i class="shift"></i>Turno previsto</span>');
-    $('#homeYearLegend').innerHTML=legend.join('');
+    const monthly=monthNames.map((_,index)=>{
+      const monthData=homeTransactionTotals('month',`${value}-${pad(index+1)}`);
+      return homeTypeFilter==='revenues'?monthData.revenue:homeTypeFilter==='expenses'?monthData.paid:monthData.net;
+    });
+    const maxPrimary=Math.max(0,...monthly.map(x=>Math.abs(x)));
+    $('#homeYearSummary').innerHTML='';
+    $('#homeYearGrid').innerHTML=monthNames.map((_,index)=>homeYearMonth(value,index,maxPrimary)).join('');
+    $('#homeYearLegend').innerHTML='';
   }
   function populateHomeDetailKinds() {
     const options=[];
@@ -971,7 +970,7 @@
   function printMonthlyReport(mode) {
     const filter=reportFilter();
     if(filter.type!=='month') return toast('Seleziona un mese prima di esportare il consuntivo.');
-    const old=document.title; document.title=`Attivtaxi - Consuntivo ${mode==='detail'?'dettagliato':'sintetico'} - ${filter.label}`;
+    const old=document.title; document.title=`AttiviTaxi - Consuntivo ${mode==='detail'?'dettagliato':'sintetico'} - ${filter.label}`;
     document.body.classList.remove('print-summary','print-detail'); document.body.classList.add(mode==='detail'?'print-detail':'print-summary');
     window.print();
     setTimeout(()=>{document.title=old;document.body.classList.remove('print-summary','print-detail');},700);
@@ -1044,13 +1043,13 @@
     else toast('Permesso notifiche non concesso. I promemoria restano visibili nell’app.');
   });
   $('#exportData').addEventListener('click',()=>{
-    const blob=new Blob([JSON.stringify({app:'Attivtaxi',version:APP_VERSION,exportedAt:new Date().toISOString(),data:state},null,2)],{type:'application/json'});
+    const blob=new Blob([JSON.stringify({app:'AttiviTaxi',version:APP_VERSION,exportedAt:new Date().toISOString(),data:state},null,2)],{type:'application/json'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`attivtaxi-backup-${today}.json`; a.click(); URL.revokeObjectURL(a.href);
   });
   $('#importData').addEventListener('change', async e=>{
     const file=e.target.files[0]; if(!file)return;
     try { const parsed=JSON.parse(await file.text()); let incoming=parsed.profile?.data||parsed.data||parsed; if(!Array.isArray(incoming.revenues)&&Array.isArray(incoming.income)) incoming=migrateV30Data(incoming,state.settings.name); if(!Array.isArray(incoming.revenues)||!Array.isArray(incoming.expenses)) throw new Error(); if(!confirm('Sostituire i dati di questo profilo con il backup selezionato?')) return; state=normalizeData(incoming,state.settings.name); syncMandatoryHolidays(); save(); populateReportYears(); renderAll(); toast('Backup importato.'); }
-    catch { toast('Il file non è un backup Attivtaxi valido.'); }
+    catch { toast('Il file non è un backup AttiviTaxi valido.'); }
     e.target.value='';
   });
   $('#deleteProfile').addEventListener('click',async()=>{

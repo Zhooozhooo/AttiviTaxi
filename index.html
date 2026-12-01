@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#0b1220">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Attivtaxi">
+  <meta name="apple-mobile-web-app-title" content="AttiviTaxi">
   <meta name="description" content="Gestione locale di incassi, spese, ferie e accantonamenti per taxi.">
-  <title>Attivtaxi</title>
+  <title>AttiviTaxi</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="icon" type="image/png" href="icon-192.png">
@@ -21,8 +21,8 @@
     <div class="auth-brand">
       <div class="auth-brand-copy">
         <p class="eyebrow">IL TUO CRUSCOTTO DI LAVORO</p>
-        <div class="auth-logo-shell"><img class="auth-logo" src="logo-attivtaxi.png" alt="Attivtaxi"></div>
-        <h1 class="visually-hidden">Attivtaxi</h1>
+        <div class="auth-logo-shell"><img class="auth-logo" src="logo-attivitaxi.png" alt="AttiviTaxi"></div>
+        <h1 class="visually-hidden">AttiviTaxi</h1>
         <p>Incassi, costi e accantonamenti. Tutto sotto controllo, anche offline.</p>
       </div>
     </div>
@@ -42,7 +42,7 @@
         <button class="primary wide" type="submit">Accedi</button>
          <div class="auth-divider" aria-hidden="true"><span>oppure</span></div>
          <div class="test-login-card">
-           <div class="test-login-copy"><span class="test-badge">TEST</span><div><strong>Prova Attivtaxi con dati già caricati</strong><small>Simulazione completa da gennaio a novembre 2026.</small></div></div>
+           <div class="test-login-copy"><span class="test-badge">TEST</span><div><strong>Prova AttiviTaxi con dati già caricati</strong><small>Simulazione completa da gennaio a novembre 2026.</small></div></div>
            <button id="testLoginBtn" class="secondary wide test-login-button" type="button"><span aria-hidden="true">▶</span> Entra come utente di test</button>
            <small class="test-login-note">Non servono email o password. Le eventuali modifiche restano salvate solo su questo dispositivo.</small>
          </div>
@@ -112,7 +112,7 @@
 
   <div id="appView" class="app-shell hidden">
     <aside class="sidebar">
-      <div class="sidebar-brand"><div class="brand-mark small brand-mark-logo"><img src="icon-192.png" alt=""></div><div><strong>Attivtaxi</strong><span>Business cockpit</span></div></div>
+      <div class="sidebar-brand"><div class="brand-mark small brand-mark-logo"><img src="icon-192.png" alt=""></div><div><strong>AttiviTaxi</strong><span>Business cockpit</span></div></div>
       <nav id="sideNav" aria-label="Navigazione principale">
         <button class="nav-item active" data-view="dashboard"><span>⌂</span>Home</button>
         <button class="nav-item" data-view="revenues"><span>↗</span>Incassi</button>
@@ -134,13 +134,12 @@
       <main>
         <section id="view-dashboard" class="view active">
           <div class="welcome-row"><div><h2 id="welcomeTitle">Buon lavoro</h2><p class="muted">Incassi, spese, turni e ferie in un'unica vista.</p></div><div class="date-chip" id="todayChip"></div></div>
-          <div class="period-tabs">
-            <button class="period-tab active" data-period="day">Giorno</button>
-            <button class="period-tab" data-period="month">Mese</button>
-            <button class="period-tab" data-period="year">Anno</button>
-          </div>
-          <div class="period-controls card compact">
-            <label id="dashPickerLabel">Data<input id="dashboardPicker" type="date"></label>
+          <div class="home-toolbar">
+            <div class="period-tabs" aria-label="Periodo Home">
+              <button class="period-tab active" data-period="day">Giorno</button>
+              <button class="period-tab" data-period="month">Mese</button>
+              <button class="period-tab" data-period="year">Anno</button>
+            </div>
             <fieldset class="home-type-filter">
               <legend>Mostra</legend>
               <div class="home-type-tabs" role="group" aria-label="Filtra la Home">
@@ -149,7 +148,10 @@
                 <button class="home-type-tab" type="button" data-home-type="expenses">Spese</button>
               </div>
             </fieldset>
-            <div id="projectionNote" class="projection-note"></div>
+          </div>
+          <div class="home-period-picker">
+            <label id="dashPickerLabel">Data<input id="dashboardPicker" type="date"></label>
+            <div id="projectionNote" class="projection-note hidden" aria-hidden="true"></div>
           </div>
           <div id="globalReminderBanner" class="reminder-banner hidden" role="status" aria-live="polite"></div>
 
@@ -175,7 +177,7 @@
 
           <section id="homeYearView" class="home-period-view hidden">
             <article class="card home-year-card">
-              <div class="card-heading"><div><p class="eyebrow">CALENDARIO ANNUALE</p><h3 id="homeYearTitle">Anno</h3></div><span id="homeYearTotal" class="pill"></span></div>
+              <div class="card-heading"><div><p class="eyebrow">PANORAMICA ANNUALE</p><h3 id="homeYearTitle">Anno per mese</h3></div><span id="homeYearTotal" class="pill"></span></div>
               <div id="homeYearSummary" class="home-year-summary"></div>
               <div id="homeYearGrid" class="home-year-grid"></div>
               <div id="homeYearLegend" class="home-year-legend"></div>

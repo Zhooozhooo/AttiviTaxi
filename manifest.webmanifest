@@ -1,6 +1,6 @@
 {
-  "name": "Attivtaxi",
-  "short_name": "Attivtaxi",
+  "name": "AttiviTaxi",
+  "short_name": "AttiviTaxi",
   "description": "Incassi, spese, ferie e accantonamenti per taxi",
   "start_url": "./",
   "scope": "./",
