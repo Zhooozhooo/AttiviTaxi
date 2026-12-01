@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '4.2.0';
+  const APP_VERSION = '4.3.0';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const SHIFT_PDF_DB = 'taxiLedger.documents.v1';
   const shiftRules = window.TAXI_SHIFT_RULES;
@@ -52,6 +52,9 @@
   let state = null;
   let dashPeriod = 'day';
   const dashValues = {day: today, month: currentMonth, year: currentYear};
+  let homeTypeFilter = 'all';
+  let homeDetailOpen = false;
+  const homeDetailFilters = {query:'',kind:'',status:''};
   const ledgerPeriods = {revenues:'day', expenses:'day'};
   const ledgerValues = {
     revenues:{day:today,month:currentMonth,year:currentYear},
@@ -345,7 +348,7 @@
   $('#logoutBtn').addEventListener('click', () => { save(); localStorage.removeItem(SESSION_KEY); userEmail=''; state=null; showAuth(); });
 
   const viewInfo = {
-    dashboard:['PANORAMICA','Cruscotto'], revenues:['MOVIMENTI','Incassi'], expenses:['COSTI','Spese'],
+    dashboard:['PANORAMICA','Home'], revenues:['MOVIMENTI','Incassi'], expenses:['COSTI','Spese'],
     shifts:['PROGRAMMAZIONE','Ferie e Turni'], report:['PIANIFICAZIONE','Consuntivo'], settings:['PROFILO','Impostazioni']
   };
   function navigate(view) {
@@ -484,13 +487,180 @@
     const expenseRows=[...expenseTypes.entries()].sort((a,b)=>b[1]-a[1]).map(([label,amount],index)=>{const share=d.expenseTotal?amount/d.expenseTotal*100:0;return `<div class="type-row"><i class="type-dot expense-color-${index%6}"></i><span>${esc(label)}</span><div class="type-track"><i class="type-fill expense-color-${index%6}" style="width:${share}%"></i></div><strong>${pct(share)}</strong><b>${money(amount)}</b></div>`;}).join('');
     $('#revenueMix').innerHTML = `<div class="mix-section"><span class="mix-section-title">Split incassi per tipologia</span>${revenueTypeRows||'<div class="mix-empty">Nessun incasso nel periodo selezionato.</div>'}</div><div class="mix-section fee-mix-section"><span class="mix-section-title">Split fee per tipologia</span>${feeTypeRows||'<div class="mix-empty">Nessuna fee nel periodo selezionato.</div>'}<div class="fee-summary"><span>Totale fee pagate</span><strong>${money(d.platformFees)}</strong></div></div>`;
     $('#expenseMix').innerHTML = `<div class="mix-section">${expenseRows||'<div class="mix-empty">Nessuna spesa pagata nel periodo selezionato.</div>'}</div>`;
+    renderHomeViews();
   }
-  $$('[data-dashboard-ledger]').forEach(button=>button.addEventListener('click',()=>{
-    const kind=button.dataset.dashboardLedger;
-    ledgerPeriods[kind]=dashPeriod; ledgerValues[kind][dashPeriod]=dashValues[dashPeriod];
-    kind==='revenues'?renderRevenues():renderExpenses();
-    navigate(kind);
-  }));
+
+  function homeIncludes(kind) {
+    return homeTypeFilter==='all' || homeTypeFilter===kind;
+  }
+  function homeTypeLabel() {
+    return homeTypeFilter==='revenues'?'Incassi':homeTypeFilter==='expenses'?'Spese':'Incassi e spese';
+  }
+  function homePeriodValue() {
+    return dashValues[dashPeriod] || (dashPeriod==='day'?today:dashPeriod==='month'?currentMonth:currentYear);
+  }
+  function homePeriodLabel() {
+    const value=homePeriodValue();
+    return dashPeriod==='day'?dateLabel(value):dashPeriod==='month'?monthLabel(value):`Anno ${value}`;
+  }
+  function homeRows(type=dashPeriod,value=homePeriodValue()) {
+    const rows=[];
+    if(homeIncludes('revenues')) state.revenues.filter(x=>inPeriod(x.date,type,value)).forEach(x=>rows.push({...x,kind:'revenue'}));
+    if(homeIncludes('expenses')) state.expenses.filter(x=>inPeriod(x.date,type,value)).forEach(x=>rows.push({...x,kind:'expense',status:expenseStatus(x.status)}));
+    return rows;
+  }
+  function homeTransactionTotals(type,value) {
+    const revenues=homeIncludes('revenues')?state.revenues.filter(x=>inPeriod(x.date,type,value)):[];
+    const expenses=homeIncludes('expenses')?state.expenses.filter(x=>inPeriod(x.date,type,value)):[];
+    const revenue=revenues.reduce((sum,x)=>sum+Number(x.amount),0);
+    const paid=expenses.filter(x=>expenseStatus(x.status)==='paid').reduce((sum,x)=>sum+Number(x.amount),0);
+    const planned=expenses.filter(x=>expenseStatus(x.status)==='planned').reduce((sum,x)=>sum+Number(x.amount),0);
+    return {revenues,expenses,revenue,paid,planned,net:revenue-paid};
+  }
+  function homeTotalLabel(data) {
+    if(homeTypeFilter==='revenues') return money(data.revenue);
+    if(homeTypeFilter==='expenses') return `${money(data.paid)} pagate`;
+    return `${money(data.net)} netto`;
+  }
+  function homeEntryMarkup(item) {
+    if(item.kind==='revenue') {
+      const method=revenueMethod(item.method),fee=Number(item.amount)*method.fee/100;
+      return `<article class="home-entry revenue"><span class="home-entry-icon">↗</span><div class="home-entry-main"><div><strong>${esc(method.label)}</strong><span class="method ${item.method}">${esc(item.shift||'Turno non indicato')}</span></div><p>${esc(item.note||'Nessuna nota')}${fee?` · fee ${money(fee)}`:''}</p></div><strong class="home-entry-amount">+ ${money(item.amount)}</strong><button class="edit-btn" type="button" data-edit="revenue" data-id="${item.id}" aria-label="Modifica incasso">✎</button></article>`;
+    }
+    const status=expenseStatus(item.status),meta=expenseStatusMeta[status];
+    return `<article class="home-entry expense ${status}"><span class="home-entry-icon">↘</span><div class="home-entry-main"><div><strong>${esc(item.category||'Spesa')}</strong><span class="state ${status}">${meta.label}</span></div><p>${esc(item.note||'Nessuna nota')} · ${item.method==='cash'?'Contanti':'Carta'}</p></div><strong class="home-entry-amount">− ${money(item.amount)}</strong><button class="edit-btn" type="button" data-edit="expense" data-id="${item.id}" aria-label="Modifica spesa">✎</button></article>`;
+  }
+  function renderHomeDay() {
+    const value=homePeriodValue(),rows=homeRows('day',value),data=homeTransactionTotals('day',value);
+    $('#homeDayTitle').textContent=`${homeTypeLabel()} · ${dateLabel(value)}`;
+    $('#homeDayCount').textContent=`${rows.length} ${rows.length===1?'voce':'voci'} · ${homeTotalLabel(data)}`;
+    const shift=shiftForDate(value),holidays=holidaysForDate(value);
+    const context=[];
+    if(shift) context.push(`<span class="home-context-chip shift"><b>Turno</b>${esc(shift.turn?`T${shift.turn} · ${shift.name}`:shift.name)} · ${esc(shift.hours)}</span>`);
+    holidays.forEach(h=>context.push(`<span class="home-context-chip ${h.locked?'mandatory':'personal'}"><b>${h.locked?'Riposo imposto':'Ferie'}</b>${esc(h.name)}</span>`));
+    $('#homeDayContext').innerHTML=context.join('')||'<span class="home-context-empty">Nessun turno o periodo di assenza disponibile per questa data.</span>';
+    $('#homeDayList').innerHTML=rows.sort((a,b)=>a.kind.localeCompare(b.kind)).map(homeEntryMarkup).join('');
+    $('#homeDayEmpty').classList.toggle('hidden',rows.length>0);
+    $('#homeDayEmpty').innerHTML=`<strong>Nessuna voce per ${dateLabel(value)}</strong>Il filtro “${homeTypeLabel()}” non restituisce movimenti.`;
+  }
+  function homeMonthCell(dateISO,day) {
+    const data=homeTransactionTotals('day',dateISO),holidays=holidaysForDate(dateISO),shift=shiftForDate(dateISO),date=parseDate(dateISO);
+    const paidCount=data.expenses.filter(x=>expenseStatus(x.status)==='paid').length,plannedCount=data.expenses.filter(x=>expenseStatus(x.status)==='planned').length;
+    const classes=['home-calendar-day'];
+    if(dateISO===today)classes.push('today'); if(date.getDay()===0||date.getDay()===6)classes.push('weekend'); if(holidays.length)classes.push('has-holiday');
+    const amounts=[];
+    if(homeIncludes('revenues')&&data.revenues.length)amounts.push(`<span class="home-day-amount revenue">+ ${money(data.revenue)}</span>`);
+    if(homeIncludes('expenses')&&paidCount)amounts.push(`<span class="home-day-amount expense">− ${money(data.paid)}</span>`);
+    if(homeIncludes('expenses')&&plannedCount)amounts.push(`<span class="home-day-amount planned">◷ ${money(data.planned)}</span>`);
+    const events=[];
+    holidays.slice(0,1).forEach(h=>events.push(`<span class="home-calendar-event ${h.locked?'mandatory':'personal'}">${h.locked?'Riposo imposto':esc(h.name)}</span>`));
+    if(shift)events.push(`<span class="home-calendar-event shift">${shift.turn?`T${shift.turn} · `:''}${esc(shift.name)}</span>`);
+    const extra=holidays.length>1?`<span class="home-calendar-more">+${holidays.length-1} assenza</span>`:'';
+    const title=[dateLabel(dateISO),data.revenues.length?`Incassi ${money(data.revenue)}`:'',paidCount?`Spese pagate ${money(data.paid)}`:'',plannedCount?`Spese pianificate ${money(data.planned)}`:'',...holidays.map(h=>h.name),shift?.name||''].filter(Boolean).join(' · ');
+    return `<button class="${classes.join(' ')}" type="button" data-home-date="${dateISO}" title="${esc(title)}"><span class="home-calendar-day-number">${day}</span><div class="home-day-amounts">${amounts.join('')}</div><div class="home-calendar-events">${events.join('')}${extra}</div></button>`;
+  }
+  function renderHomeMonth() {
+    const value=homePeriodValue(),[year,month]=value.split('-').map(Number),first=new Date(year,month-1,1,12),days=new Date(year,month,0,12).getDate(),offset=(first.getDay()+6)%7,cells=[];
+    for(let index=0;index<42;index++) {
+      const day=index-offset+1;
+      cells.push(day<1||day>days?'<div class="home-calendar-day outside" aria-hidden="true"></div>':homeMonthCell(`${year}-${pad(month)}-${pad(day)}`,day));
+    }
+    const data=homeTransactionTotals('month',value);
+    $('#homeMonthTitle').textContent=`${monthLabel(value).replace(/^./,c=>c.toUpperCase())} · ${homeTypeLabel()}`;
+    $('#homeMonthTotal').textContent=homeTotalLabel(data);
+    $('#homeMonthGrid').innerHTML=cells.join('');
+    const legend=[];
+    if(homeIncludes('revenues'))legend.push('<span><i class="revenue"></i>Incassi</span>');
+    if(homeIncludes('expenses'))legend.push('<span><i class="expense"></i>Spese pagate</span><span><i class="planned"></i>Spese pianificate</span>');
+    legend.push('<span><i class="mandatory"></i>Riposo imposto</span><span><i class="personal"></i>Ferie personali</span><span><i class="shift"></i>Turno previsto</span>');
+    $('#homeMonthLegend').innerHTML=legend.join('');
+  }
+  function homeYearMonth(year,monthIndex) {
+    const month=pad(monthIndex+1),value=`${year}-${month}`,first=new Date(Number(year),monthIndex,1,12),days=new Date(Number(year),monthIndex+1,0,12).getDate(),offset=(first.getDay()+6)%7,data=homeTransactionTotals('month',value),cells=[];
+    for(let index=0;index<42;index++) {
+      const day=index-offset+1;
+      if(day<1||day>days){cells.push('<span class="home-year-day outside"></span>');continue;}
+      const dateISO=`${value}-${pad(day)}`,dayData=homeTransactionTotals('day',dateISO),holidays=holidaysForDate(dateISO),shift=shiftForDate(dateISO),date=parseDate(dateISO),markers=[];
+      if(homeIncludes('revenues')&&dayData.revenues.length)markers.push('<i class="revenue"></i>');
+      if(homeIncludes('expenses')&&dayData.expenses.some(x=>expenseStatus(x.status)==='paid'))markers.push('<i class="expense"></i>');
+      if(homeIncludes('expenses')&&dayData.expenses.some(x=>expenseStatus(x.status)==='planned'))markers.push('<i class="planned"></i>');
+      if(holidays.length)markers.push('<i class="holiday"></i>'); if(shift)markers.push('<i class="shift"></i>');
+      const classes=['home-year-day']; if(dateISO===today)classes.push('today');if(date.getDay()===0||date.getDay()===6)classes.push('weekend');if(holidays.length)classes.push('has-holiday');
+      const title=[dateLabel(dateISO),dayData.revenues.length?`Incassi ${money(dayData.revenue)}`:'',dayData.expenses.length?`Spese ${money(dayData.paid)}`:'',...holidays.map(h=>h.name),shift?.name||''].filter(Boolean).join(' · ');
+      cells.push(`<button class="${classes.join(' ')}" type="button" data-home-date="${dateISO}" title="${esc(title)}"><b>${day}</b><span>${markers.join('')}</span></button>`);
+    }
+    const amount=homeTypeFilter==='revenues'?money(data.revenue):homeTypeFilter==='expenses'?`${money(data.paid)} · ${money(data.planned)} pian.`:`${money(data.revenue)} / ${money(data.paid)} · netto ${money(data.net)}`;
+    return `<article class="home-year-month"><button class="home-year-month-heading" type="button" data-home-month="${value}"><span>${monthNames[monthIndex]}</span><strong>${amount}</strong></button><div class="home-year-weekdays" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span></div><div class="home-year-days">${cells.join('')}</div></article>`;
+  }
+  function renderHomeYear() {
+    const value=String(homePeriodValue()),data=homeTransactionTotals('year',value);
+    $('#homeYearTitle').textContent=`Calendario ${value} · ${homeTypeLabel()}`;
+    $('#homeYearTotal').textContent=homeTotalLabel(data);
+    const summary=[];
+    if(homeIncludes('revenues'))summary.push(`<div><span>Incassi</span><strong>${money(data.revenue)}</strong><small>${data.revenues.length} movimenti</small></div>`);
+    if(homeIncludes('expenses'))summary.push(`<div><span>Spese pagate</span><strong>${money(data.paid)}</strong><small>${data.expenses.filter(x=>expenseStatus(x.status)==='paid').length} movimenti</small></div><div><span>Spese pianificate</span><strong>${money(data.planned)}</strong><small>${data.expenses.filter(x=>expenseStatus(x.status)==='planned').length} scadenze</small></div>`);
+    if(homeTypeFilter==='all')summary.push(`<div class="accent"><span>Saldo operativo</span><strong>${money(data.net)}</strong><small>Incassi − spese pagate</small></div>`);
+    $('#homeYearSummary').innerHTML=summary.join('');
+    $('#homeYearGrid').innerHTML=monthNames.map((_,index)=>homeYearMonth(value,index)).join('');
+    const legend=[];
+    if(homeIncludes('revenues'))legend.push('<span><i class="revenue"></i>Incassi</span>');
+    if(homeIncludes('expenses'))legend.push('<span><i class="expense"></i>Spese pagate</span><span><i class="planned"></i>Spese pianificate</span>');
+    legend.push('<span><i class="holiday"></i>Ferie / riposo</span><span><i class="shift"></i>Turno previsto</span>');
+    $('#homeYearLegend').innerHTML=legend.join('');
+  }
+  function populateHomeDetailKinds() {
+    const options=[];
+    if(homeIncludes('revenues'))Object.entries(revenueMethods).forEach(([key,meta])=>options.push({value:`revenue:${key}`,label:`Incasso · ${meta.label}`}));
+    if(homeIncludes('expenses')){
+      const categories=[...new Set([...expenseCategories,...state.expenses.map(x=>x.category||'Altro')])].sort((a,b)=>a.localeCompare(b,'it'));
+      categories.forEach(category=>options.push({value:`expense:${category}`,label:`Spesa · ${category}`}));
+    }
+    const select=$('#homeDetailKind'),valid=new Set(options.map(x=>x.value));
+    select.replaceChildren(new Option('Tutte le voci',''),...options.map(x=>new Option(x.label,x.value)));
+    if(!valid.has(homeDetailFilters.kind))homeDetailFilters.kind='';
+    select.value=homeDetailFilters.kind;
+    $('#homeDetailStatus').disabled=!homeIncludes('expenses');
+  }
+  function renderHomeDetail() {
+    populateHomeDetailKinds();
+    const kindFilter=homeDetailFilters.kind,q=homeDetailFilters.query.toLowerCase();
+    const rows=homeRows().filter(item=>{
+      if(kindFilter){const [kind,value]=kindFilter.split(':');if(item.kind!==kind)return false;if(kind==='revenue'&&item.method!==value)return false;if(kind==='expense'&&(item.category||'Altro')!==value)return false;}
+      if(homeDetailFilters.status&&item.kind==='expense'&&expenseStatus(item.status)!==homeDetailFilters.status)return false;
+      if(homeDetailFilters.status&&item.kind==='revenue')return false;
+      const meta=item.kind==='revenue'?`${revenueMethod(item.method).label} ${item.shift||''} ${item.note||''} ${item.amount}`:`${item.category||''} ${expenseStatusMeta[expenseStatus(item.status)].label} ${item.method||''} ${item.note||''} ${item.amount}`;
+      return !q||meta.toLowerCase().includes(q);
+    }).sort((a,b)=>b.date.localeCompare(a.date)||a.kind.localeCompare(b.kind));
+    $('#homeDetailTitle').textContent=`${homeTypeLabel()} · ${homePeriodLabel()}`;
+    $('#homeDetailCount').textContent=`${rows.length} ${rows.length===1?'voce':'voci'}`;
+    $('#homeDetailTable').innerHTML=rows.map(item=>{
+      if(item.kind==='revenue'){const method=revenueMethod(item.method);return `<tr><td><button class="edit-btn" type="button" data-edit="revenue" data-id="${item.id}" aria-label="Modifica incasso">✎</button></td><td>${dateLabel(item.date)}</td><td><span class="home-row-type revenue">Incasso</span></td><td><span class="method ${item.method}">${esc(method.label)}</span></td><td>${esc(item.shift||'Non indicato')}</td><td>${esc(item.note||'—')}</td><td class="num"><strong>+ ${money(item.amount)}</strong></td></tr>`;}
+      const status=expenseStatus(item.status);return `<tr><td><button class="edit-btn" type="button" data-edit="expense" data-id="${item.id}" aria-label="Modifica spesa">✎</button></td><td>${dateLabel(item.date)}</td><td><span class="home-row-type expense">Spesa</span></td><td><strong>${esc(item.category||'Spesa')}</strong></td><td><span class="state ${status}">${expenseStatusMeta[status].label}</span></td><td>${esc(item.note||'—')}</td><td class="num"><strong>− ${money(item.amount)}</strong></td></tr>`;
+    }).join('');
+    $('#homeDetailEmpty').classList.toggle('hidden',rows.length>0);
+    $('#homeDetailEmpty').innerHTML='<strong>Nessuna voce corrisponde ai filtri</strong>Modifica la ricerca, la voce o lo stato della spesa.';
+  }
+  function renderHomeViews() {
+    $('#homeDayView').classList.toggle('hidden',dashPeriod!=='day');
+    $('#homeMonthView').classList.toggle('hidden',dashPeriod!=='month');
+    $('#homeYearView').classList.toggle('hidden',dashPeriod!=='year');
+    $$('.home-type-tab').forEach(button=>button.classList.toggle('active',button.dataset.homeType===homeTypeFilter));
+    if(dashPeriod==='day')renderHomeDay(); else if(dashPeriod==='month')renderHomeMonth(); else renderHomeYear();
+    if(homeDetailOpen)renderHomeDetail();
+  }
+  function selectHomeDate(dateISO) {
+    dashValues.day=dateISO; dashPeriod='day';
+    $$('.period-tab').forEach(button=>button.classList.toggle('active',button.dataset.period==='day'));
+    setupDashboardPicker();renderDashboard();
+    $('#homeDayView').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  $$('.home-type-tab').forEach(button=>button.addEventListener('click',()=>{homeTypeFilter=button.dataset.homeType;homeDetailFilters.kind='';homeDetailFilters.status='';$('#homeDetailStatus').value='';renderDashboard();}));
+  $('#homeMonthGrid').addEventListener('click',event=>{const day=event.target.closest('[data-home-date]');if(day)selectHomeDate(day.dataset.homeDate);});
+  $('#homeYearGrid').addEventListener('click',event=>{const day=event.target.closest('[data-home-date]');if(day)return selectHomeDate(day.dataset.homeDate);const month=event.target.closest('[data-home-month]');if(month){dashValues.month=month.dataset.homeMonth;dashPeriod='month';$$('.period-tab').forEach(button=>button.classList.toggle('active',button.dataset.period==='month'));setupDashboardPicker();renderDashboard();$('#homeMonthView').scrollIntoView({behavior:'smooth',block:'start'});}});
+  $('#homeDetailToggle').addEventListener('click',()=>{homeDetailOpen=!homeDetailOpen;$('#homeDetailPanel').classList.toggle('hidden',!homeDetailOpen);$('#homeDetailToggle').setAttribute('aria-expanded',String(homeDetailOpen));$('#homeDetailToggle').innerHTML=homeDetailOpen?'<span aria-hidden="true">×</span> Nascondi il dettaglio':'<span aria-hidden="true">☷</span> Visualizza il dettaglio di tutte le voci';if(homeDetailOpen){renderHomeDetail();$('#homeDetailPanel').scrollIntoView({behavior:'smooth',block:'start'});}});
+  $('#homeDetailSearch').addEventListener('input',event=>{homeDetailFilters.query=event.target.value.trim();renderHomeDetail();});
+  $('#homeDetailKind').addEventListener('change',event=>{homeDetailFilters.kind=event.target.value;renderHomeDetail();});
+  $('#homeDetailStatus').addEventListener('change',event=>{homeDetailFilters.status=event.target.value;renderHomeDetail();});
 
   function summaryCards(total, traced, cash, other, noun='incassi') {
     const tp = total ? traced/total*100 : 0, hp = total ? cash/total*100 : 0, op = total ? other/total*100 : 0;

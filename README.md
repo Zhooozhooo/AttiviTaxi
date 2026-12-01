@@ -1,6 +1,15 @@
-# Attivtaxi 4.2.0
+# Attivtaxi 4.3.0
 
 PWA statica per gestire incassi, spese, ferie, proiezioni e accantonamenti fiscali di un'attività taxi.
+
+## Aggiornamento 4.3.0
+
+- il tab predefinito è ora **Home**;
+- selezione **Giorno / Mese / Anno** con filtro **Tutto / Incassi / Spese**;
+- vista Giorno con elenco unificato e modificabile di incassi e spese;
+- vista Mese con calendario unico per incassi, spese pagate e pianificate, ferie, riposi obbligatori e turni;
+- vista Anno con dodici mini-calendari, indicatori giornalieri e riepiloghi economici mensili;
+- pulsante comune per aprire il dettaglio di tutte le voci del periodo, con ricerca e filtri per voce e stato.
 
 ## Aggiornamento 4.2.0
 

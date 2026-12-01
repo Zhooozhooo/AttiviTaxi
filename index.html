@@ -114,7 +114,7 @@
     <aside class="sidebar">
       <div class="sidebar-brand"><div class="brand-mark small brand-mark-logo"><img src="icon-192.png" alt=""></div><div><strong>Attivtaxi</strong><span>Business cockpit</span></div></div>
       <nav id="sideNav" aria-label="Navigazione principale">
-        <button class="nav-item active" data-view="dashboard"><span>⌂</span>Cruscotto</button>
+        <button class="nav-item active" data-view="dashboard"><span>⌂</span>Home</button>
         <button class="nav-item" data-view="revenues"><span>↗</span>Incassi</button>
         <button class="nav-item" data-view="expenses"><span>↘</span>Spese</button>
         <button class="nav-item" data-view="shifts"><span>◷</span>Ferie e Turni</button>
@@ -127,13 +127,13 @@
     <div class="app-main">
       <header class="topbar">
         <button id="menuBtn" class="icon-btn mobile-only" type="button" aria-label="Apri menu">☰</button>
-        <div><p class="eyebrow" id="pageKicker">PANORAMICA</p><h1 id="pageTitle">Cruscotto</h1></div>
+        <div><p class="eyebrow" id="pageKicker">PANORAMICA</p><h1 id="pageTitle">Home</h1></div>
         <div class="top-actions"><span id="syncBadge" class="status-dot">● Salvato sul dispositivo</span><button id="quickExpense" class="quick-action expense-action" type="button"><span aria-hidden="true">−</span><b>Spesa</b></button><button id="quickRevenue" class="quick-action revenue-action" type="button"><span aria-hidden="true">＋</span><b>Incasso</b></button></div>
       </header>
 
       <main>
         <section id="view-dashboard" class="view active">
-          <div class="welcome-row"><div><h2 id="welcomeTitle">Buon lavoro</h2><p class="muted">Una lettura immediata dell'attività.</p></div><div class="date-chip" id="todayChip"></div></div>
+          <div class="welcome-row"><div><h2 id="welcomeTitle">Buon lavoro</h2><p class="muted">Incassi, spese, turni e ferie in un'unica vista.</p></div><div class="date-chip" id="todayChip"></div></div>
           <div class="period-tabs">
             <button class="period-tab active" data-period="day">Giorno</button>
             <button class="period-tab" data-period="month">Mese</button>
@@ -141,15 +141,63 @@
           </div>
           <div class="period-controls card compact">
             <label id="dashPickerLabel">Data<input id="dashboardPicker" type="date"></label>
+            <fieldset class="home-type-filter">
+              <legend>Mostra</legend>
+              <div class="home-type-tabs" role="group" aria-label="Filtra la Home">
+                <button class="home-type-tab active" type="button" data-home-type="all">Tutto</button>
+                <button class="home-type-tab" type="button" data-home-type="revenues">Incassi</button>
+                <button class="home-type-tab" type="button" data-home-type="expenses">Spese</button>
+              </div>
+            </fieldset>
             <div id="projectionNote" class="projection-note"></div>
           </div>
           <div id="globalReminderBanner" class="reminder-banner hidden" role="status" aria-live="polite"></div>
+
+          <section id="homeDayView" class="home-period-view">
+            <article class="card home-day-card">
+              <div class="card-heading"><div><p class="eyebrow">AGENDA DEL GIORNO</p><h3 id="homeDayTitle">Movimenti del giorno</h3></div><span id="homeDayCount" class="pill"></span></div>
+              <div id="homeDayContext" class="home-day-context"></div>
+              <div id="homeDayList" class="home-day-list"></div>
+              <div id="homeDayEmpty" class="empty hidden"></div>
+            </article>
+          </section>
+
+          <section id="homeMonthView" class="home-period-view hidden">
+            <article class="card home-calendar-card">
+              <div class="card-heading"><div><p class="eyebrow">CALENDARIO UNIFICATO</p><h3 id="homeMonthTitle">Calendario mensile</h3></div><span id="homeMonthTotal" class="pill"></span></div>
+              <div class="home-calendar-scroll">
+                <div class="home-calendar-weekdays" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div>
+                <div id="homeMonthGrid" class="home-month-grid"></div>
+              </div>
+              <div id="homeMonthLegend" class="home-calendar-legend"></div>
+            </article>
+          </section>
+
+          <section id="homeYearView" class="home-period-view hidden">
+            <article class="card home-year-card">
+              <div class="card-heading"><div><p class="eyebrow">CALENDARIO ANNUALE</p><h3 id="homeYearTitle">Anno</h3></div><span id="homeYearTotal" class="pill"></span></div>
+              <div id="homeYearSummary" class="home-year-summary"></div>
+              <div id="homeYearGrid" class="home-year-grid"></div>
+              <div id="homeYearLegend" class="home-year-legend"></div>
+            </article>
+          </section>
+
           <div id="dashboardKpis" class="kpi-grid"></div>
           <div class="dashboard-grid dashboard-analysis-grid">
             <article class="card dashboard-analysis-card"><div class="card-heading"><div><p class="eyebrow">COMPOSIZIONE</p><h3>Tipologie di incasso</h3></div><span id="revenueTotalBadge" class="pill"></span></div><div id="revenueMix" class="mix-chart"></div></article>
             <article class="card dashboard-analysis-card"><div class="card-heading"><div><p class="eyebrow">COMPOSIZIONE</p><h3>Tipologie di spesa</h3></div><span id="expenseTotalBadge" class="pill"></span></div><div id="expenseMix" class="mix-chart"></div></article>
           </div>
-          <div class="dashboard-ledger-actions"><button class="secondary" type="button" data-dashboard-ledger="revenues">Vedi tutti gli incassi</button><button class="secondary" type="button" data-dashboard-ledger="expenses">Vedi tutte le spese</button></div>
+          <div class="home-detail-action"><button id="homeDetailToggle" class="secondary" type="button" aria-expanded="false"><span aria-hidden="true">☷</span> Visualizza il dettaglio di tutte le voci</button></div>
+          <section id="homeDetailPanel" class="card home-detail-panel hidden" aria-label="Dettaglio movimenti della Home">
+            <div class="card-heading"><div><p class="eyebrow">DETTAGLIO COMPLETO</p><h3 id="homeDetailTitle">Tutte le voci</h3></div><span id="homeDetailCount" class="pill"></span></div>
+            <div class="home-detail-filters">
+              <label>Cerca<input id="homeDetailSearch" type="search" placeholder="Voce, nota, turno o importo"></label>
+              <label>Voce<select id="homeDetailKind"><option value="">Tutte le voci</option></select></label>
+              <label>Stato spesa<select id="homeDetailStatus"><option value="">Tutti gli stati</option><option value="paid">Pagata</option><option value="planned">Pianificata</option><option value="cancelled">Annullata</option></select></label>
+            </div>
+            <div class="table-wrap"><table class="home-detail-table"><thead><tr><th aria-label="Modifica"></th><th>Data</th><th>Tipo</th><th>Voce</th><th>Stato / Turno</th><th>Note</th><th class="num">Importo</th></tr></thead><tbody id="homeDetailTable"></tbody></table></div>
+            <div id="homeDetailEmpty" class="empty hidden"></div>
+          </section>
         </section>
 
         <section id="view-revenues" class="view">
