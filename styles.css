@@ -147,3 +147,33 @@ main{background:linear-gradient(180deg,#f6f8fb 0,#f3f5f8 100%);min-height:calc(1
 
 /* AttiviTaxi 4.7 - contatori, regime fiscale evidenziato ed esportazione registro */
 .type-counter{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;margin-left:.2rem;padding:0 .38rem;border-radius:999px;background:#eef2f6;color:#46556c;font-size:.6rem;font-style:normal;font-weight:900;vertical-align:middle}.fiscal-summary.ordinary{border-color:#e8c47f;background:#fff8e9;color:#895815}.ordinary-settings{display:grid;gap:.8rem;padding:1rem;border:1px solid #e8c47f;border-radius:14px;background:#fffbf2}.ordinary-settings>.settings-field-label{margin:0;color:#895815;font-weight:850}.report-regime-banner{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem;padding:.8rem 1rem;border-radius:13px;background:rgba(47,209,159,.14);border:1px solid rgba(95,228,185,.28)}.report-regime-banner span{color:#b9c8d7;font-size:.7rem;font-weight:750}.report-regime-banner strong{color:#72e8c2;font-size:.82rem;letter-spacing:.04em}.report-regime-banner.ordinary{background:rgba(255,190,90,.13);border-color:rgba(255,207,130,.32)}.report-regime-banner.ordinary strong{color:#ffd28d}.report-reserve-split.ordinary{grid-template-columns:repeat(3,minmax(0,1fr))}.report-verification-note{margin:1rem 0 0!important;padding:.8rem .9rem;border:1px solid rgba(255,212,144,.35);border-radius:11px;background:rgba(255,190,90,.12);color:#ffe2b5!important;font-size:.73rem}.report-advisory{padding:1rem;border:1px solid #e8c47f;border-radius:12px;background:#fff8e9;color:#7d5418;font-size:.76rem;line-height:1.5}.report-advisory strong{color:#6e4309}.report-export-actions .primary{white-space:nowrap}@media(max-width:760px){.report-reserve-split.ordinary{grid-template-columns:1fr}.report-regime-banner{align-items:flex-start;flex-direction:column;gap:.25rem}.ordinary-settings .settings-inline-grid{grid-template-columns:1fr}}
+
+
+/* Versione 4.8 - navigazione mobile, movimenti espandibili e Partita IVA */
+.label-optional{display:inline;color:var(--muted);font-size:.68rem;font-weight:600;text-transform:none;letter-spacing:0}
+.home-all-heading{gap:1rem}
+.home-all-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:.65rem}
+.home-all-toggle{display:inline-flex;align-items:center;gap:.4rem;min-width:104px;justify-content:center}
+.home-all-toggle span{font-size:1rem;line-height:1}
+.home-all-toggle b{font-size:.72rem}
+.home-all-card.collapsed{overflow:visible}
+.home-all-card.collapsed>.card-heading{border-bottom:0}
+.home-all-body{display:grid}
+.home-all-toolbar{display:flex;align-items:end;justify-content:space-between;gap:1rem;padding:.9rem 1.25rem;background:#f8fafc;border-bottom:1px solid var(--line)}
+.home-all-toolbar label{display:grid;min-width:min(360px,100%);gap:.35rem}
+.home-all-toolbar select{background:#fff}
+.home-all-toolbar .muted{white-space:nowrap;padding-bottom:.72rem;font-size:.7rem}
+@media(max-width:760px){
+  .bottom-nav{grid-template-columns:repeat(4,1fr)}
+  .bottom-nav .mobile-logout{color:#f4a4aa}
+  .bottom-nav .mobile-logout span{color:#f4a4aa}
+  .home-all-heading{align-items:flex-start}
+  .home-all-heading-actions{flex-direction:column;align-items:flex-end}
+  .home-all-toolbar{align-items:stretch;flex-direction:column}
+  .home-all-toolbar label{min-width:0}
+  .home-all-toolbar .muted{padding:0}
+}
+@media(max-width:420px){
+  .home-all-heading-actions{gap:.45rem}
+  .home-all-toggle{min-width:92px;padding:.48rem .55rem}
+}

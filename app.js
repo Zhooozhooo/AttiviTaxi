@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '4.7.0';
+  const APP_VERSION = '4.8.0';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -64,6 +64,7 @@
   let dashPeriod = 'day';
   const dashValues = {day: today, month: currentMonth, year: currentYear};
   let homeTypeFilter = 'all';
+  let homeEntryCategoryFilter = 'all';
   let homeEntriesPage = 1;
   let selectedSecondDriverYear = currentYear;
   let currentShiftPdf = null;
@@ -264,19 +265,20 @@
   $('#registerStartYear').addEventListener('input',updateRegistrationFiscalSummary);
   $('#registerFiscalRegime').addEventListener('change',updateRegistrationFiscalSummary);
   $('#registerTaxCode').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16);});
+  $('#registerVatNumber').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,11);});
   $('#registerForm').addEventListener('submit', async e => {
     e.preventDefault();
     if(registrationStep===1){if(validateRegistrationStep(1))setRegistrationStep(2);return;}
     if(registrationStep===2){if(validateRegistrationStep(2))setRegistrationStep(3);return;}
     if(!validateRegistrationStep(3))return;
     const name = $('#registerName').value.trim();
-    const firstName=$('#registerFirstName').value.trim(),lastName=$('#registerLastName').value.trim(),taxCode=$('#registerTaxCode').value.trim().toUpperCase();
+    const firstName=$('#registerFirstName').value.trim(),lastName=$('#registerLastName').value.trim(),taxCode=$('#registerTaxCode').value.trim().toUpperCase(),vatNumber=$('#registerVatNumber').value.trim();
     const email = $('#registerEmail').value.trim().toLowerCase();
     const password = $('#registerPassword').value;
     if (store.accounts[email]) return toast('Esiste già un profilo con questa email.');
     const salt = uuid();
     const data=defaultData(name),secondDriver=$('#registerSecondDriver').checked,assignedMonths=secondDriver?selectedRegistrationSecondDriverMonths():[],startYear=Number($('#registerStartYear').value)||Number(currentYear),fiscalRegime=$('#registerFiscalRegime').value==='ordinary'?'ordinary':'flat';
-    data.settings={...data.settings,name,firstName,lastName,taxCode,license:Number.parseInt($('#registerLicense').value,10),startYear,fiscalRegime,taxRateFirst:5,taxRateAfter:15,licenseType:$('#registerLicenseType').value||'ordinary',shiftMode:$('#registerShiftMode').value||'official',secondDriver,secondDriverAssignments:assignedMonths.length?{[currentYear]:assignedMonths}:{}};
+    data.settings={...data.settings,name,firstName,lastName,taxCode,vatNumber,license:Number.parseInt($('#registerLicense').value,10),startYear,fiscalRegime,taxRateFirst:5,taxRateAfter:15,licenseType:$('#registerLicenseType').value||'ordinary',shiftMode:$('#registerShiftMode').value||'official',secondDriver,secondDriverAssignments:assignedMonths.length?{[currentYear]:assignedMonths}:{}};
     store.accounts[email] = {name, salt, hash:await hashPassword(password, salt), createdAt:new Date().toISOString(), data};
     persistStore(); userEmail = email; localStorage.setItem(SESSION_KEY, email); enterApp(); toast('Profilo creato. Benvenuto!');
   });
@@ -315,7 +317,9 @@
     enterApp();
     toast('Accesso test effettuato: dati gennaio–novembre 2026 caricati.');
   });
-  $('#logoutBtn').addEventListener('click', () => { save(); localStorage.removeItem(SESSION_KEY); userEmail=''; state=null; showAuth(); });
+  function logout() { save(); localStorage.removeItem(SESSION_KEY); userEmail=''; state=null; $('.sidebar').classList.remove('open'); showAuth(); }
+  $('#logoutBtn').addEventListener('click',logout);
+  $('#mobileLogoutBtn').addEventListener('click',logout);
 
   const viewInfo = { dashboard:['PANORAMICA','Home'], report:['PIANIFICAZIONE','Consuntivo'], settings:['PROFILO','Impostazioni'] };
   function navigate(view) {
@@ -541,16 +545,32 @@
     $$('.home-type-tab').forEach(button=>button.classList.toggle('active',button.dataset.homeType===homeTypeFilter));
     if(dashPeriod==='day')renderHomeDay(); else if(dashPeriod==='month')renderHomeMonth(); else renderHomeYear();
   }
+  function homeEntryFilterKey(item) {
+    return item.kind==='revenue'?`revenue:${item.method||'other'}`:`expense:${item.category||'Altro'}`;
+  }
+  function homeEntryFilterLabel(item) {
+    return item.kind==='revenue'?`Incasso · ${revenueMethod(item.method).label}`:`Spesa · ${item.category||'Altro'}`;
+  }
+  function renderHomeEntryCategoryFilter(rows) {
+    const options=new Map();
+    rows.forEach(item=>options.set(homeEntryFilterKey(item),homeEntryFilterLabel(item)));
+    if(homeEntryCategoryFilter!=='all'&&!options.has(homeEntryCategoryFilter))homeEntryCategoryFilter='all';
+    const ordered=[...options.entries()].sort((a,b)=>a[1].localeCompare(b[1],'it'));
+    $('#homeAllCategoryFilter').innerHTML='<option value="all">Tutte le tipologie e categorie</option>'+ordered.map(([value,label])=>`<option value="${esc(value)}" ${value===homeEntryCategoryFilter?'selected':''}>${esc(label)}</option>`).join('');
+    $('#homeAllCategoryFilter').value=homeEntryCategoryFilter;
+  }
   function renderHomeEntries() {
-    const pageSize=8, rows=homeRows().sort((a,b)=>b.date.localeCompare(a.date)||a.kind.localeCompare(b.kind));
+    const pageSize=50, allRows=homeRows().sort((a,b)=>b.date.localeCompare(a.date)||a.kind.localeCompare(b.kind));
+    renderHomeEntryCategoryFilter(allRows);
+    const rows=homeEntryCategoryFilter==='all'?allRows:allRows.filter(item=>homeEntryFilterKey(item)===homeEntryCategoryFilter);
     const pages=Math.max(1,Math.ceil(rows.length/pageSize));
     homeEntriesPage=Math.min(Math.max(1,homeEntriesPage),pages);
     const visible=rows.slice((homeEntriesPage-1)*pageSize,homeEntriesPage*pageSize);
-    $('#homeAllTitle').textContent=homeTypeFilter==='revenues'?'Tutti gli incassi':homeTypeFilter==='expenses'?'Tutte le spese':'Tutti gli incassi e le spese';
     $('#homeAllCount').textContent=`${rows.length} ${rows.length===1?'voce':'voci'}`;
     $('#homeAllList').innerHTML=visible.map(item=>`<div class="home-all-row-date"><span>${dateLabel(item.date)}</span>${homeEntryMarkup(item)}</div>`).join('');
     $('#homeAllEmpty').classList.toggle('hidden',rows.length>0);
-    $('#homeAllEmpty').innerHTML=`<strong>Nessun movimento nel periodo</strong>Il filtro “${homeTypeLabel()}” non restituisce elementi.`;
+    const selectedLabel=$('#homeAllCategoryFilter').selectedOptions[0]?.textContent||homeTypeLabel();
+    $('#homeAllEmpty').innerHTML=`<strong>Nessun movimento nel periodo</strong>Il filtro “${esc(selectedLabel)}” non restituisce elementi.`;
     $('#homeAllPagination').classList.toggle('hidden',rows.length<=pageSize);
     $('#homeAllPage').textContent=`Pagina ${homeEntriesPage} di ${pages}`;
     $('#homeAllPrev').disabled=homeEntriesPage===1;
@@ -563,6 +583,15 @@
     $('#homeDayView').scrollIntoView({behavior:'smooth',block:'start'});
   }
   $$('.home-type-tab').forEach(button=>button.addEventListener('click',()=>{homeTypeFilter=button.dataset.homeType;homeEntriesPage=1;renderDashboard();}));
+  $('#homeAllToggle').addEventListener('click',()=>{
+    const expanded=$('#homeAllToggle').getAttribute('aria-expanded')==='true';
+    $('#homeAllToggle').setAttribute('aria-expanded',String(!expanded));
+    $('#homeAllToggle b').textContent=expanded?'Espandi':'Comprimi';
+    $('#homeAllToggle span').textContent=expanded?'⌄':'⌃';
+    $('#homeAllBody').classList.toggle('hidden',expanded);
+    $('#homeAllCard').classList.toggle('collapsed',expanded);
+  });
+  $('#homeAllCategoryFilter').addEventListener('change',event=>{homeEntryCategoryFilter=event.target.value;homeEntriesPage=1;renderHomeEntries();});
   $('#homeAllPrev').addEventListener('click',()=>{homeEntriesPage=Math.max(1,homeEntriesPage-1);renderHomeEntries();$('#homeAllList').scrollIntoView({behavior:'smooth',block:'start'});});
   $('#homeAllNext').addEventListener('click',()=>{homeEntriesPage+=1;renderHomeEntries();$('#homeAllList').scrollIntoView({behavior:'smooth',block:'start'});});
   $('#homeMonthGrid').addEventListener('click',event=>{const day=event.target.closest('[data-home-date]');if(day)selectHomeDate(day.dataset.homeDate);});
@@ -906,7 +935,7 @@
       statusField.addEventListener('change',()=>{automatic=false;hint.textContent='Stato modificato manualmente. Solo le spese pagate riducono il margine.';});
     }
   }
-  $('#quickRevenue').addEventListener('click',()=>openEntry('revenue')); $('#quickExpense').addEventListener('click',()=>openEntry('expense')); $('#mobileQuickRevenue').addEventListener('click',()=>openEntry('revenue')); $('#mobileQuickExpense').addEventListener('click',()=>openEntry('expense')); $('#addHoliday').addEventListener('click',()=>openEntry('holiday'));
+  $('#quickRevenue').addEventListener('click',()=>openEntry('revenue')); $('#quickExpense').addEventListener('click',()=>openEntry('expense')); $('#addHoliday').addEventListener('click',()=>openEntry('holiday'));
   $('#closeModal').addEventListener('click',()=>$('#entryDialog').close()); $('#cancelModal').addEventListener('click',()=>$('#entryDialog').close());
   document.addEventListener('click',e=>{const btn=e.target.closest('[data-edit]'); if(btn) openEntry(btn.dataset.edit,btn.dataset.id); const link=e.target.closest('[data-view-link]'); if(link) navigate(link.dataset.viewLink);});
   $('#entryForm').addEventListener('submit',e=>{

@@ -66,6 +66,7 @@
 <label>Nome<input autocomplete="given-name" id="registerFirstName" maxlength="50" placeholder="Es. Federico" required="" type="text"/></label>
 <label>Cognome<input autocomplete="family-name" id="registerLastName" maxlength="50" placeholder="Es. Rossi" required="" type="text"/></label>
 <label class="field-wide">Codice fiscale<input autocapitalize="characters" autocomplete="off" id="registerTaxCode" maxlength="16" minlength="16" pattern="[A-Za-z0-9]{16}" placeholder="RSSFRC80A01H501X" required="" spellcheck="false" type="text"/><small>16 caratteri alfanumerici</small></label>
+<label class="field-wide"><span>Partita IVA <small class="label-optional">facoltativa</small></span><input autocomplete="off" id="registerVatNumber" inputmode="numeric" maxlength="11" pattern="[0-9]{11}" placeholder="11 cifre" type="text"/><small>Se indicata, sarà riportata nelle Impostazioni e nel registro corrispettivi PDF.</small></label>
 </div>
 <div class="registration-subsection">
 <h4>Credenziali di accesso</h4>
@@ -174,11 +175,14 @@
 <article class="card dashboard-analysis-card" id="revenueCompositionCard"><div class="card-heading"><div><p class="eyebrow">COMPOSIZIONE</p><h3>Tipologie di incasso</h3></div><span class="pill" id="revenueTotalBadge"></span></div><div class="mix-chart" id="revenueMix"></div></article>
 <article class="card dashboard-analysis-card" id="expenseCompositionCard"><div class="card-heading"><div><p class="eyebrow">COMPOSIZIONE</p><h3>Tipologie di spesa</h3></div><span class="pill" id="expenseTotalBadge"></span></div><div class="mix-chart" id="expenseMix"></div></article>
 </div>
-<article class="card home-all-card">
-<div class="card-heading"><div><p class="eyebrow">MOVIMENTI FILTRATI</p><h3 id="homeAllTitle">Tutti i movimenti</h3></div><span class="pill" id="homeAllCount"></span></div>
+<article class="card home-all-card collapsed" id="homeAllCard">
+<div class="card-heading home-all-heading"><div><p class="eyebrow">MOVIMENTI</p><h3 id="homeAllTitle">Movimenti</h3></div><div class="home-all-heading-actions"><span class="pill" id="homeAllCount"></span><button aria-controls="homeAllBody" aria-expanded="false" class="secondary compact-action home-all-toggle" id="homeAllToggle" type="button"><span aria-hidden="true">⌄</span><b>Espandi</b></button></div></div>
+<div class="home-all-body hidden" id="homeAllBody">
+<div class="home-all-toolbar"><label>Tipologia / categoria<select id="homeAllCategoryFilter"><option value="all">Tutte le tipologie e categorie</option></select></label><span class="muted">50 elementi per pagina</span></div>
 <div class="home-all-list" id="homeAllList"></div>
 <div class="empty hidden" id="homeAllEmpty"></div>
 <div class="home-all-pagination" id="homeAllPagination"><button class="secondary compact-action" id="homeAllPrev" type="button">← Precedenti</button><span id="homeAllPage"></span><button class="secondary compact-action" id="homeAllNext" type="button">Successivi →</button></div>
+</div>
 </article>
 </section>
 <section class="view" id="view-report">
@@ -208,7 +212,7 @@
 </section>
 </main>
 </div>
-<nav aria-label="Navigazione mobile" class="bottom-nav"><button class="nav-item active" data-view="dashboard" type="button"><span>⌂</span>Home</button><button class="nav-item" data-view="report" type="button"><span>▤</span>Consuntivo</button><button aria-label="Nuovo incasso" class="nav-item quick quick-revenue" id="mobileQuickRevenue" type="button"><span>＋</span><b>Incasso</b></button><button aria-label="Nuova spesa" class="nav-item quick quick-expense" id="mobileQuickExpense" type="button"><span>−</span><b>Spesa</b></button><button class="nav-item" data-view="settings" type="button"><span>⚙</span>Impostazioni</button></nav>
+<nav aria-label="Navigazione mobile" class="bottom-nav"><button class="nav-item active" data-view="dashboard" type="button"><span>⌂</span>Home</button><button class="nav-item" data-view="report" type="button"><span>▤</span>Consuntivo</button><button class="nav-item" data-view="settings" type="button"><span>⚙</span>Impostazioni</button><button class="nav-item mobile-logout" id="mobileLogoutBtn" type="button"><span>⇥</span>Esci</button></nav>
 </div>
 <dialog class="modal" id="entryDialog">
 <form id="entryForm" method="dialog">
