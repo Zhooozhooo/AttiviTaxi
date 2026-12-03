@@ -49,8 +49,8 @@
     const august={A:['2026-08-01','2026-08-07'],B:['2026-08-08','2026-08-14'],C:['2026-08-15','2026-08-21'],D:['2026-08-22','2026-08-28']}[period];
     const winter={A:['2026-12-24','2026-12-28'],B:['2026-12-29','2027-01-02'],C:['2027-01-03','2027-01-07'],D:['2027-01-08','2027-01-12']}[period];
     return [
-      {key:`qg2926-aug-${period}`,name:`Riduzione organico agosto - periodo ${period}`,start:august[0],end:august[1],note:'Riposo obbligatorio - D.D. QG/2926/2025'},
-      {key:`qg2926-winter-${period}`,name:`Riduzione organico dicembre/gennaio - periodo ${period}`,start:winter[0],end:winter[1],note:'Riposo obbligatorio - D.D. QG/2926/2025'}
+      {key:`qg2926-aug-${period}`,name:`Ferie Comunale agosto - periodo ${period}`,start:august[0],end:august[1],note:'Ferie Comunale - D.D. QG/2926/2025'},
+      {key:`qg2926-winter-${period}`,name:`Ferie Comunale dicembre/gennaio - periodo ${period}`,start:winter[0],end:winter[1],note:'Ferie Comunale - D.D. QG/2926/2025'}
     ];
   }
 
@@ -82,7 +82,7 @@
     const bandLabels=type==='mu'?['MU 1-66','MU 67-134','MU 135-200']:['Licenze 1-2882','Licenze 2883-5766','Licenze 5767-fine numerazione'];
     return {
       key:`weekly-${weekStart}-${band}`,
-      name:'Riposo settimanale',
+      name:'Riposo Comunale',
       date:dateISO,
       weekStart,
       weekEnd:addDays(weekStart,6),

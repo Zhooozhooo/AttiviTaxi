@@ -217,7 +217,24 @@ main{background:linear-gradient(180deg,#f6f8fb 0,#f3f5f8 100%);min-height:calc(1
 .home-context-chip.rest{background:#f1eaff;color:#6744a7}.home-context-chip.reduction{background:#ffe8c2;color:#935a08}.home-context-chip.exception{background:#ffe8f0;color:#a63f68}.home-calendar-event.rest{background:#f1eaff;color:#6744a7}.home-calendar-event.reduction{background:#ffe8c2;color:#935a08}.home-calendar-event.exception{background:#ffe8f0;color:#a63f68}.home-calendar-legend i.rest{background:#8b67c8}.home-calendar-legend i.reduction{background:#e7a23e}.home-calendar-legend i.exception{background:#d95f8c}
 .home-calendar-day-heading{display:flex;align-items:center;justify-content:space-between;gap:.45rem}.home-calendar-flags{display:flex;align-items:center;gap:.2rem}.home-calendar-flags i{display:block;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.78)}.home-calendar-flags i.rest{background:#8b67c8}.home-calendar-flags i.reduction{background:#e7a23e}.home-calendar-flags i.personal{background:#4b72df}.home-calendar-flags i.exception{background:#d95f8c}
 .home-calendar-day.has-weekly-rest{background:linear-gradient(135deg,#f8f4ff 0,#fff 68%);box-shadow:inset 4px 0 #8b67c8}.home-calendar-day.has-personal-holiday{background:linear-gradient(135deg,#eef3ff 0,#fff 72%);box-shadow:inset 4px 0 #4b72df}.home-calendar-day.has-mandatory-reduction{background:linear-gradient(135deg,#fff3dc 0,#fff 72%);box-shadow:inset 4px 0 #e7a23e}.home-calendar-day.has-exception{outline:2px dashed #d95f8c;outline-offset:-4px}.home-calendar-day.today{box-shadow:inset 0 0 0 2px var(--green)}.home-calendar-day.today.has-weekly-rest{box-shadow:inset 4px 0 #8b67c8,inset 0 0 0 2px var(--green)}.home-calendar-day.today.has-personal-holiday{box-shadow:inset 4px 0 #4b72df,inset 0 0 0 2px var(--green)}.home-calendar-day.today.has-mandatory-reduction{box-shadow:inset 4px 0 #e7a23e,inset 0 0 0 2px var(--green)}
-.annual-absence-summary{display:flex;flex-wrap:wrap;gap:.28rem;margin-top:.15rem}.annual-absence-summary em{padding:.2rem .34rem;border-radius:6px;font-size:.55rem;font-style:normal;font-weight:850;line-height:1.1}.annual-absence-summary em.rest{background:#f1eaff;color:#6744a7}.annual-absence-summary em.reduction{background:#ffe8c2;color:#935a08}.annual-absence-summary em.personal{background:#e7edff;color:#3558b0}.annual-absence-summary em.exception{background:#ffe8f0;color:#a63f68}
-.settings-grid .exception-settings-card{grid-column:span 6}.exception-list{display:grid;max-height:360px;overflow:auto}.exception-item{display:grid;grid-template-columns:38px minmax(0,1fr) 34px;gap:.75rem;align-items:center;padding:.75rem;border-bottom:1px solid #edf0f3}.exception-item:last-child{border-bottom:0}.exception-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#ffe8f0;color:#a63f68;font-weight:900}.exception-item h4{margin:0;font-size:.82rem}.exception-item p{margin:.18rem 0 0;color:var(--muted);font-size:.67rem;line-height:1.4}
-@media(max-width:1050px){.settings-grid .exception-settings-card{grid-column:1/-1}}
-@media(max-width:760px){.choice-chip-grid{grid-template-columns:1fr}.settings-grid .exception-settings-card{grid-column:1}.exception-list{max-height:none}}
+
+/* AttiviTaxi 5.3 - modifiche dirette del calendario, contatori e versione */
+.home-calendar-day{cursor:pointer}
+.home-calendar-event-row{display:grid;grid-template-columns:minmax(0,1fr) 22px;gap:.2rem;align-items:center}
+.home-calendar-event-row .home-calendar-event{min-width:0}
+.calendar-edit-btn{width:22px;height:22px;padding:0;border:1px solid currentColor;border-radius:7px;background:#fff;color:#087457;font-size:.62rem;font-weight:900;line-height:1}
+.calendar-edit-btn:hover{transform:translateY(-1px);box-shadow:0 2px 7px rgba(12,28,50,.14)}
+.home-calendar-event.modified,.home-context-chip.modified{background:#ffe0f5;color:#a00070}
+.home-calendar-event-row.modified .calendar-edit-btn{border-color:#e49acb;color:#a00070;background:#fff5fc}
+.home-calendar-event.additional-rest,.home-context-chip.additional-rest{background:#eef1f5;color:#566477}
+.home-calendar-legend i.additional-rest{background:#8995a6}
+.home-calendar-event.permission{background:#e8f3ff;color:#2864a5}
+.home-calendar-flags i.modified{background:#d1008f}
+.home-calendar-day.has-exception{outline:2px solid #d1008f;outline-offset:-3px}
+.calendar-edit-summary{display:grid;gap:.35rem;padding:.9rem 1rem;border:1px solid #efd0e4;border-radius:13px;background:#fff5fc;color:#713058}
+.calendar-edit-summary strong{font-size:.86rem}.calendar-edit-summary span{font-size:.72rem;line-height:1.45}
+.app-version-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem .9rem;border:1px solid #cfeee4;border-radius:12px;background:var(--green-soft);color:var(--green-dark);font-size:.74rem;font-weight:750}
+.app-version-row strong{font-size:.9rem}
+@media(max-width:760px){.home-calendar-event-row{grid-template-columns:minmax(0,1fr) 24px}.calendar-edit-btn{width:24px;height:24px}}
+.annual-absence-summary{display:flex;flex-wrap:wrap;gap:.28rem;margin-top:.15rem}.annual-absence-summary em{padding:.2rem .34rem;border-radius:6px;font-size:.55rem;font-style:normal;font-weight:850;line-height:1.1}.annual-absence-summary em.rest{background:#f1eaff;color:#6744a7}.annual-absence-summary em.additional-rest{background:#eef1f5;color:#566477}.annual-absence-summary em.reduction{background:#ffe8c2;color:#935a08}.annual-absence-summary em.personal{background:#e7edff;color:#3558b0}.annual-absence-summary em.exception{background:#ffe8f0;color:#a63f68}
+@media(max-width:760px){.choice-chip-grid{grid-template-columns:1fr}}

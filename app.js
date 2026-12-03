@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '5.2.0';
+  const APP_VERSION = '5.3.0';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -26,7 +26,6 @@
     {limit:50000,rate:33},
     {limit:Infinity,rate:43}
   ];
-  const REGISTER_TEMPLATE_URL = window.ATTIVITAXI_REGISTER_TEMPLATE || new URL('registro-corrispettivi-template.png', window.location.href).href;
   const revenueShiftOptions = ['Mattina 1','Mattina 2','Intermedio','Pomeriggio 1','Pomeriggio 2','Seminotte','Notte','Mattina fissa','Pomeriggio fissa','Turno rosa','Turno spezzato','Mattina','Pomeriggio','Altro'];
   const revenueMethods = {
     card:{label:'Carta',fee:0,traced:true,taxable:true},
@@ -59,6 +58,14 @@
     }
     return count;
   };
+  function personalHolidayDays(items) {
+    const dates=new Set();
+    (items||[]).forEach(item=>{
+      if(!item?.start||!item?.end)return;
+      for(let date=parseDate(item.start),last=parseDate(item.end);date<=last;date.setDate(date.getDate()+1))dates.add(localISO(date));
+    });
+    return dates.size;
+  }
 
   let store = loadStore();
   let userEmail = localStorage.getItem(SESSION_KEY) || store.migratedSession || '';
@@ -137,8 +144,8 @@
       ...base, ...data, version:APP_VERSION,
       revenues: Array.isArray(rawRevenues) ? rawRevenues.map(x=>{const revenue=normalizeRevenue(x.type?migrateV30Data({income:[x]},name).revenues[0]:x);return legacyCash&&revenue.method==='cash'?{...revenue,method:'other'}:revenue;}) : [],
       expenses: Array.isArray(data?.expenses) ? data.expenses.map(normalizeExpense) : [],
-      holidays: Array.isArray(data?.holidays) ? data.holidays : [],
-      shiftExceptions: Array.isArray(data?.shiftExceptions) ? data.shiftExceptions : [],
+      holidays: Array.isArray(data?.holidays) ? data.holidays.map(item=>({...item,type:item.locked?'municipal':item.type==='permission'||/permess/i.test(item.name||'')?'permission':'vacation'})) : [],
+      shiftExceptions: Array.isArray(data?.shiftExceptions) ? data.shiftExceptions.map(item=>item.kind==='reduction'&&!item.replacementStart?{...item,replacementStart:item.start,replacementEnd:item.end}:item) : [],
       reminderLog: data?.reminderLog && typeof data.reminderLog === 'object' && !Array.isArray(data.reminderLog) ? data.reminderLog : {},
        settings: {...base.settings, ...incomingSettings, businessMode:incomingSettings.businessMode||(incomingSettings.vatNumber?'vat':'cooperative'), radioTaxi:Array.isArray(incomingSettings.radioTaxi)?incomingSettings.radioTaxi:[], fiscalRegime:incomingSettings.fiscalRegime==='ordinary'?'ordinary':'flat', taxRateFirst:5, taxRateAfter:15, secondDriverAssignments:assignments, inpsManagement:incomingSettings.inpsManagement==='merchant'?'merchant':'artisan', inpsReduction35:incomingSettings.inpsReduction35!==false, secondDriverCashAmount:undefined, name: incomingSettings.name || name || base.settings.name, cardOnly:undefined}
     };
@@ -195,12 +202,13 @@
     if (!state || !shiftRules) return;
     const personal = state.holidays.filter(h => h.source !== 'QG/2926/2025');
     const automatic = shiftRules.mandatoryRestPeriods(state.settings.license, state.settings.licenseType).map(h => ({
-      id:`system-${h.key}`, ...h, source:'QG/2926/2025', locked:true
+      id:`system-${h.key}`, ...h, type:'municipal', source:'QG/2926/2025', locked:true
     }));
     state.holidays = [...personal, ...automatic];
   }
+  const dateInRange = (dateISO,start,end) => !!start&&!!end&&start<=dateISO&&end>=dateISO;
   function exceptionsForDate(dateISO) {
-    return (state?.shiftExceptions||[]).filter(item=>item.start<=dateISO&&item.end>=dateISO);
+    return (state?.shiftExceptions||[]).filter(item=>dateInRange(dateISO,item.start,item.end)||(item.kind==='reduction'&&dateInRange(dateISO,item.replacementStart,item.replacementEnd)));
   }
   function scheduleForDate(dateISO) {
     if(!shiftRules||!state) return {shift:null,weeklyRest:null,exceptions:[],forceWork:false,forceRest:false};
@@ -208,9 +216,10 @@
     let shift=shiftRules.getShift(dateISO,state.settings.license,state.settings.shiftMode);
     if(shiftException) {
       const index=revenueShiftOptions.indexOf(shiftException.shift),turn=index>=0&&index<7?index+1:null;
-      shift={...(shift||{}),mode:'exception',turn,name:shiftException.shift,broad:turn&&turn<=3?'Mattina':turn?'Pomeriggio':'Personalizzato',hours:'Eccezione manuale'};
+      shift={...(shift||{}),mode:'exception',turn,name:shiftException.shift,broad:turn&&turn<=3?'Mattina':turn?'Pomeriggio':'Personalizzato',hours:'Modifica calendario'};
     }
-    const forceWork=exceptions.some(item=>item.kind==='work'),forceRest=exceptions.some(item=>item.kind==='rest'||item.kind==='reduction');
+    const forceWork=exceptions.some(item=>item.kind==='work'&&dateInRange(dateISO,item.start,item.end));
+    const forceRest=exceptions.some(item=>item.kind==='rest'&&dateInRange(dateISO,item.start,item.end)||(item.kind==='reduction'&&dateInRange(dateISO,item.replacementStart,item.replacementEnd)));
     let weeklyRest=shiftRules.weeklyRestForDate?.(dateISO,state.settings.license,state.settings.licenseType,state.settings.shiftMode,shift?.turn,!!state.settings.secondDriver)||null;
     if(forceWork) weeklyRest=null;
     return {shift,weeklyRest,exceptions,forceWork,forceRest};
@@ -436,13 +445,9 @@
   }
   function holidaySet(start, end) {
     const set = new Set();
-    state.holidays.forEach(h => {
-      const a = parseDate(h.start > start ? h.start : start), b = parseDate(h.end < end ? h.end : end);
-      for (let d = a; d <= b; d.setDate(d.getDate()+1)) { const dateISO=localISO(d); if(!scheduleForDate(dateISO).forceWork)set.add(dateISO); }
-    });
     for(let d=parseDate(start),last=parseDate(end);d<=last;d.setDate(d.getDate()+1)) {
       const dateISO=localISO(d),schedule=scheduleForDate(dateISO);
-      if(!schedule.forceWork&&(schedule.weeklyRest||schedule.forceRest))set.add(dateISO);
+      if(!schedule.forceWork&&(holidaysForDate(dateISO).length||schedule.weeklyRest||schedule.forceRest))set.add(dateISO);
     }
     return set;
   }
@@ -573,14 +578,19 @@
     const schedule=scheduleForDate(value),shift=schedule.shift,holidays=holidaysForDate(value),automatic=holidays.filter(h=>h.locked),personal=holidays.filter(h=>!h.locked);
     const context=[];
     if(shift) context.push(`<span class="home-context-chip shift"><b>Turno</b>${esc(shift.turn?`T${shift.turn} · ${shift.name}`:shift.name)} · ${esc(shift.hours)}</span>`);
-    if(schedule.weeklyRest)context.push(`<span class="home-context-chip rest"><b>Riposo settimanale</b>${esc(schedule.weeklyRest.band)} · ${esc(schedule.weeklyRest.note)}</span>`);
-    automatic.forEach(h=>context.push(`<span class="home-context-chip reduction"><b>Riduzione obbligatoria</b>${esc(h.name)}${schedule.forceWork?' · derogata da eccezione':''}</span>`));
-    personal.forEach(h=>context.push(`<span class="home-context-chip personal"><b>Ferie personali</b>${esc(h.name)}</span>`));
-    schedule.exceptions.forEach(item=>context.push(`<span class="home-context-chip exception"><b>Eccezione manuale</b>${esc(shiftExceptionLabel(item))}</span>`));
+    if(schedule.weeklyRest)context.push(`<span class="home-context-chip rest"><b>Riposo Comunale</b>${esc(schedule.weeklyRest.band)} · ${esc(schedule.weeklyRest.note)}</span>`);
+    automatic.forEach(h=>context.push(`<span class="home-context-chip ${h.modified?'modified':'reduction'}"><b>${h.modified?'Ferie comunale sostitutiva':'Ferie Comunale'}</b>${esc(h.name)}</span>`));
+    personal.forEach(h=>context.push(`<span class="home-context-chip personal"><b>${h.type==='permission'?'Permesso':'Ferie personali'}</b>${esc(h.name)}</span>`));
+    schedule.exceptions.filter(item=>item.kind!=='shift'&&item.kind!=='reduction').forEach(item=>context.push(`<span class="home-context-chip modified"><b>Modifica calendario</b>${esc(shiftExceptionLabel(item))}</span>`));
+    if(value<today&&!data.revenues.length&&!schedule.weeklyRest&&!automatic.length&&!personal.length&&!schedule.exceptions.length)context.push('<span class="home-context-chip additional-rest"><b>Riposo Aggiuntivo</b>Nessun incasso registrato</span>');
     $('#homeDayContext').innerHTML=context.join('')||'<span class="home-context-empty">Nessun turno o periodo di assenza disponibile per questa data.</span>';
     $('#homeDayList').innerHTML=rows.sort((a,b)=>a.kind.localeCompare(b.kind)).map(homeEntryMarkup).join('');
     $('#homeDayEmpty').classList.toggle('hidden',rows.length>0);
     $('#homeDayEmpty').innerHTML=`<strong>Nessuna voce per ${dateLabel(value)}</strong>Il filtro “${homeTypeLabel()}” non restituisce movimenti.`;
+  }
+  function calendarEventMarkup(label,className,mode,dateISO,{id='',holidayId=''}={}) {
+    const attributes=[`data-calendar-edit="${mode}"`,`data-date="${dateISO}"`,id?`data-id="${id}"`:'',holidayId?`data-holiday-id="${holidayId}"`:''].filter(Boolean).join(' ');
+    return `<span class="home-calendar-event-row ${className}"><span class="home-calendar-event ${className}">${esc(label)}</span><button class="calendar-edit-btn" type="button" ${attributes} aria-label="Modifica ${esc(label)}" title="Modifica">✎</button></span>`;
   }
   function homeMonthCell(dateISO,day) {
     const data=homeTransactionTotals('day',dateISO),holidays=holidaysForDate(dateISO),schedule=scheduleForDate(dateISO),shift=schedule.shift,date=parseDate(dateISO);
@@ -591,23 +601,26 @@
     if(date.getDay()===0||date.getDay()===6)classes.push('weekend');
     if(holidays.length||schedule.weeklyRest||schedule.forceRest)classes.push('has-holiday');
     if(schedule.weeklyRest)classes.push('has-weekly-rest');
-    if(mandatory.length)classes.push('has-mandatory-reduction');
+    if(mandatory.some(h=>!h.modified))classes.push('has-mandatory-reduction');
     if(personal.length)classes.push('has-personal-holiday');
-    if(schedule.exceptions.length)classes.push('has-exception');
+    if(schedule.exceptions.length||mandatory.some(h=>h.modified))classes.push('has-exception');
     const amounts=[];
     if(homeIncludes('revenues')&&data.revenues.length)amounts.push(`<span class="home-day-amount revenue">+ ${money(data.revenue)}</span>`);
     if(homeIncludes('expenses')&&paidCount)amounts.push(`<span class="home-day-amount expense">− ${money(data.paid)}</span>`);
     if(homeIncludes('expenses')&&plannedCount)amounts.push(`<span class="home-day-amount planned">◷ ${money(data.planned)}</span>`);
-    const events=[];
-    if(schedule.weeklyRest)events.push('<span class="home-calendar-event rest">Riposo settimanale</span>');
-    mandatory.forEach(h=>events.push(`<span class="home-calendar-event reduction">${schedule.forceWork?'Riduzione derogata':'Riduzione obbligatoria'}</span>`));
-    personal.forEach(h=>events.push(`<span class="home-calendar-event personal">${esc(h.name)}</span>`));
-    schedule.exceptions.forEach(item=>events.push(`<span class="home-calendar-event exception">${esc(shiftExceptionShortLabel(item))}</span>`));
-    if(shift)events.push(`<span class="home-calendar-event shift">${shift.turn?`T${shift.turn} · `:''}${esc(shift.name)}</span>`);
-    const visibleEvents=events.slice(0,3),extra=events.length>3?`<span class="home-calendar-more">+${events.length-3} dettagli</span>`:'';
+    const events=[],shiftChange=schedule.exceptions.find(item=>item.kind==='shift'&&dateInRange(dateISO,item.start,item.end)),workChange=schedule.exceptions.find(item=>item.kind==='work'&&dateInRange(dateISO,item.start,item.end)),restChange=schedule.exceptions.find(item=>item.kind==='rest'&&dateInRange(dateISO,item.start,item.end)),movedOriginal=schedule.exceptions.find(item=>item.kind==='reduction'&&dateInRange(dateISO,item.start,item.end));
+    if(workChange)events.push(calendarEventMarkup('Lavoro autorizzato durante il riposo','modified','work',dateISO,{id:workChange.id}));
+    else if(schedule.weeklyRest)events.push(calendarEventMarkup('Riposo Comunale','rest','work',dateISO));
+    if(movedOriginal&&!mandatory.some(h=>h.exceptionId===movedOriginal.id))events.push(calendarEventMarkup('Ferie Comunale spostata','modified','reduction',dateISO,{id:movedOriginal.id}));
+    mandatory.forEach(h=>events.push(calendarEventMarkup(h.modified?'Ferie comunale sostitutiva':'Ferie Comunale',h.modified?'modified':'reduction','reduction',dateISO,h.modified?{id:h.exceptionId}:{holidayId:h.id})));
+    personal.forEach(h=>events.push(`<span class="home-calendar-event ${h.type==='permission'?'permission':'personal'}">${esc(h.name)}</span>`));
+    if(restChange)events.push(calendarEventMarkup('Riposo Aggiuntivo','modified','rest',dateISO,{id:restChange.id}));
+    else if(dateISO<today&&!data.revenues.length&&!schedule.weeklyRest&&!mandatory.length&&!personal.length&&!workChange&&!movedOriginal)events.push('<span class="home-calendar-event additional-rest">Riposo Aggiuntivo</span>');
+    if(shift)events.push(calendarEventMarkup(`${shift.turn?`T${shift.turn} · `:''}${shift.name}`,shiftChange?'modified':'shift','shift',dateISO,shiftChange?{id:shiftChange.id}:{}));
+    const visibleEvents=events.slice(0,5),extra=events.length>5?`<span class="home-calendar-more">+${events.length-5} dettagli</span>`:'';
     const title=[dateLabel(dateISO),data.revenues.length?`Incassi ${money(data.revenue)}`:'',paidCount?`Spese pagate ${money(data.paid)}`:'',plannedCount?`Spese pianificate ${money(data.planned)}`:'',schedule.weeklyRest?.note||'',...holidays.map(h=>h.name),...schedule.exceptions.map(shiftExceptionLabel),shift?.name||''].filter(Boolean).join(' · ');
-    const flags=[schedule.weeklyRest?'<i class="rest" title="Riposo settimanale"></i>':'',mandatory.length?'<i class="reduction" title="Riduzione obbligatoria"></i>':'',personal.length?'<i class="personal" title="Ferie personali"></i>':'',schedule.exceptions.length?'<i class="exception" title="Eccezione manuale"></i>':''].join('');
-    return `<button class="${classes.join(' ')}" type="button" data-home-date="${dateISO}" title="${esc(title)}"><span class="home-calendar-day-heading"><span class="home-calendar-day-number">${day}</span><span class="home-calendar-flags" aria-hidden="true">${flags}</span></span><div class="home-day-amounts">${amounts.join('')}</div><div class="home-calendar-events">${visibleEvents.join('')}${extra}</div></button>`;
+    const flags=[schedule.weeklyRest?'<i class="rest" title="Riposo Comunale"></i>':'',mandatory.some(h=>!h.modified)?'<i class="reduction" title="Ferie Comunale"></i>':'',personal.length?'<i class="personal" title="Ferie o permesso personale"></i>':'',(schedule.exceptions.length||mandatory.some(h=>h.modified))?'<i class="modified" title="Elemento modificato"></i>':''].join('');
+    return `<div class="${classes.join(' ')}" data-home-date="${dateISO}" title="${esc(title)}"><span class="home-calendar-day-heading"><span class="home-calendar-day-number">${day}</span><span class="home-calendar-flags" aria-hidden="true">${flags}</span></span><div class="home-day-amounts">${amounts.join('')}</div><div class="home-calendar-events">${visibleEvents.join('')}${extra}</div></div>`;
   }
   function renderHomeMonth() {
     const value=homePeriodValue(),[year,month]=value.split('-').map(Number),first=new Date(year,month-1,1,12),days=new Date(year,month,0,12).getDate(),offset=(first.getDay()+6)%7,cells=[];
@@ -622,17 +635,18 @@
     const legend=[];
     if(homeIncludes('revenues'))legend.push('<span><i class="revenue"></i>Incassi</span>');
     if(homeIncludes('expenses'))legend.push('<span><i class="expense"></i>Spese pagate</span><span><i class="planned"></i>Spese pianificate</span>');
-    legend.push('<span><i class="rest"></i>Riposo settimanale</span><span><i class="reduction"></i>Riduzione obbligatoria</span><span><i class="personal"></i>Ferie personali</span><span><i class="exception"></i>Eccezione</span><span><i class="shift"></i>Turno previsto</span>');
+    legend.push('<span><i class="rest"></i>Riposo Comunale</span><span><i class="additional-rest"></i>Riposo Aggiuntivo</span><span><i class="reduction"></i>Ferie Comunale</span><span><i class="personal"></i>Ferie e permessi</span><span><i class="shift"></i>Turno previsto</span>');
     $('#homeMonthLegend').innerHTML=legend.join('');
   }
   function homeCalendarSummary(year,monthIndex) {
-    const month=monthIndex+1,days=new Date(Number(year),month,0,12).getDate(),summary={rest:0,reduction:0,personal:0,exception:0};
+    const month=monthIndex+1,days=new Date(Number(year),month,0,12).getDate(),summary={rest:0,additional:0,reduction:0,personal:0,exception:0};
     for(let day=1;day<=days;day++) {
       const dateISO=`${year}-${pad(month)}-${pad(day)}`,holidays=holidaysForDate(dateISO),schedule=scheduleForDate(dateISO);
       if(schedule.weeklyRest)summary.rest+=1;
       if(holidays.some(item=>item.locked))summary.reduction+=1;
       if(holidays.some(item=>!item.locked))summary.personal+=1;
       if(schedule.exceptions.length)summary.exception+=1;
+      if(dateISO<today&&!state.revenues.some(item=>item.date===dateISO)&&!schedule.weeklyRest&&!holidays.length&&!schedule.exceptions.length)summary.additional+=1;
     }
     return summary;
   }
@@ -652,7 +666,7 @@
       details=`${data.revenues.length} incassi · ${paid.length} spese${planned.length?` · ${planned.length} pianificate`:''}`;
     }
     const width=maxPrimary?Math.min(100,Math.abs(primary)/maxPrimary*100):0;
-    const calendar=homeCalendarSummary(year,monthIndex),absence=[calendar.rest?`<em class="rest">${calendar.rest} riposi</em>`:'',calendar.reduction?`<em class="reduction">${calendar.reduction} riduzione</em>`:'',calendar.personal?`<em class="personal">${calendar.personal} ferie</em>`:'',calendar.exception?`<em class="exception">${calendar.exception} eccezioni</em>`:''].filter(Boolean).join('');
+    const calendar=homeCalendarSummary(year,monthIndex),absence=[calendar.rest?`<em class="rest">${calendar.rest} riposi comunali</em>`:'',calendar.additional?`<em class="additional-rest">${calendar.additional} riposi aggiuntivi</em>`:'',calendar.reduction?`<em class="reduction">${calendar.reduction} ferie comunali</em>`:'',calendar.personal?`<em class="personal">${calendar.personal} ferie/permessi</em>`:'',calendar.exception?`<em class="exception">${calendar.exception} modifiche</em>`:''].filter(Boolean).join('');
     return `<button class="annual-month-card home-annual-month-card" type="button" data-home-month="${value}"><span>${monthNames[monthIndex]}</span><strong>${money(primary)}</strong><small>${details}</small>${absence?`<span class="annual-absence-summary">${absence}</span>`:''}<i aria-hidden="true"><b style="width:${width}%"></b></i></button>`;
   }
   function renderHomeYear() {
@@ -725,7 +739,11 @@
   $('#homeAllCategoryFilter').addEventListener('change',event=>{homeEntryCategoryFilter=event.target.value;homeEntriesPage=1;renderHomeEntries();});
   $('#homeAllPrev').addEventListener('click',()=>{homeEntriesPage=Math.max(1,homeEntriesPage-1);renderHomeEntries();$('#homeAllList').scrollIntoView({behavior:'smooth',block:'start'});});
   $('#homeAllNext').addEventListener('click',()=>{homeEntriesPage+=1;renderHomeEntries();$('#homeAllList').scrollIntoView({behavior:'smooth',block:'start'});});
-  $('#homeMonthGrid').addEventListener('click',event=>{const day=event.target.closest('[data-home-date]');if(day)selectHomeDate(day.dataset.homeDate);});
+  $('#homeMonthGrid').addEventListener('click',event=>{
+    const edit=event.target.closest('[data-calendar-edit]');
+    if(edit){event.stopPropagation();openCalendarEdit(edit.dataset.calendarEdit,edit.dataset.date,{id:edit.dataset.id||'',holidayId:edit.dataset.holidayId||''});return;}
+    const day=event.target.closest('[data-home-date]');if(day)selectHomeDate(day.dataset.homeDate);
+  });
   $('#homeYearGrid').addEventListener('click',event=>{const day=event.target.closest('[data-home-date]');if(day)return selectHomeDate(day.dataset.homeDate);const month=event.target.closest('[data-home-month]');if(month){dashValues.month=month.dataset.homeMonth;dashPeriod='month';$$('.period-tab').forEach(button=>button.classList.toggle('active',button.dataset.period==='month'));setupDashboardPicker();renderDashboard();$('#homeMonthView').scrollIntoView({behavior:'smooth',block:'start'});}});
   function daysUntil(dateISO) {
     return Math.round((parseDate(dateISO)-parseDate(localISO()))/86400000);
@@ -772,13 +790,19 @@
     else el.textContent='Autorizza le notifiche per ricevere il promemoria anche come avviso di sistema mentre l’app è attiva.';
   }
   function holidaysForDate(dateISO) {
-    return state.holidays.filter(h=>h.start<=dateISO&&h.end>=dateISO);
+    const replacements=(state.shiftExceptions||[]).filter(item=>item.kind==='reduction');
+    const hiddenOriginals=new Set(replacements.filter(item=>dateInRange(dateISO,item.start,item.end)).map(item=>item.sourceHolidayId).filter(Boolean));
+    const base=state.holidays.filter(h=>h.start<=dateISO&&h.end>=dateISO&&!hiddenOriginals.has(h.id));
+    replacements.filter(item=>dateInRange(dateISO,item.replacementStart,item.replacementEnd)).forEach(item=>base.push({
+      id:`replacement-${item.id}`,start:item.replacementStart,end:item.replacementEnd,name:'Ferie comunale sostitutiva',type:'municipal',locked:true,modified:true,exceptionId:item.id,source:'Modifica calendario'
+    }));
+    return base;
   }
   const exceptionKindMeta={
     shift:{label:'Cambio turno',short:'Cambio turno'},
     work:{label:'Lavoro autorizzato durante il riposo',short:'Lavoro autorizzato'},
     rest:{label:'Riposo aggiuntivo',short:'Riposo aggiuntivo'},
-    reduction:{label:'Periodo di riduzione sostitutivo',short:'Riduzione sostitutiva'}
+    reduction:{label:'Ferie comunale sostitutiva',short:'Ferie comunale sostitutiva'}
   };
   function shiftExceptionShortLabel(item) { return exceptionKindMeta[item.kind]?.short||'Eccezione'; }
   function shiftExceptionLabel(item) {
@@ -788,15 +812,14 @@
 
   function renderHolidaySettings() {
     const personal=[...state.holidays].filter(h=>!h.locked).sort((a,b)=>a.start.localeCompare(b.start));
-    $('#holidayList').innerHTML=personal.map(h=>`<div class="holiday-item"><span class="holiday-icon">☀</span><div><h4>${esc(h.name)}</h4><p>${dateLabel(h.start)} → ${dateLabel(h.end)}${h.note?` · ${esc(h.note)}`:''}</p></div><span class="days-badge">${daysInclusive(h.start,h.end)} giorni</span><button class="edit-btn" type="button" data-edit="holiday" data-id="${h.id}" aria-label="Modifica ferie">✎</button></div>`).join('');
+    let vacationIndex=0,permissionIndex=0;
+    $('#holidayList').innerHTML=personal.map(h=>{const isPermission=h.type==='permission',index=isPermission?++permissionIndex:++vacationIndex,label=isPermission?'Permesso':'Ferie';return `<div class="holiday-item"><span class="holiday-icon">${isPermission?'◷':'☀'}</span><div><h4>${esc(h.name)}</h4><p><b>${label} ${index}</b> · ${dateLabel(h.start)} → ${dateLabel(h.end)}${h.note?` · ${esc(h.note)}`:''}</p></div><span class="days-badge">${daysInclusive(h.start,h.end)} giorni</span><button class="edit-btn" type="button" data-edit="holiday" data-id="${h.id}" aria-label="Modifica ${label.toLowerCase()}">✎</button></div>`;}).join('');
     $('#holidayEmpty').classList.toggle('hidden',personal.length>0);
-    $('#holidayEmpty').innerHTML='<strong>Nessuna ferie aggiuntiva</strong>Usa “Aggiungi” per registrare un periodo personale; i riposi obbligatori sono gestiti automaticamente.';
-  }
-  function renderShiftExceptions() {
-    const items=[...(state.shiftExceptions||[])].sort((a,b)=>a.start.localeCompare(b.start));
-    $('#shiftExceptionList').innerHTML=items.map(item=>`<div class="exception-item"><span class="exception-icon">↻</span><div><h4>${esc(shiftExceptionShortLabel(item))}</h4><p>${dateLabel(item.start)}${item.end!==item.start?` → ${dateLabel(item.end)}`:''}${item.kind==='shift'&&item.shift?` · ${esc(item.shift)}`:''}${item.note?` · ${esc(item.note)}`:''}</p></div><button class="edit-btn" type="button" data-edit="exception" data-id="${item.id}" aria-label="Modifica eccezione">✎</button></div>`).join('');
-    $('#shiftExceptionEmpty').classList.toggle('hidden',items.length>0);
-    $('#shiftExceptionEmpty').innerHTML='<strong>Nessuna eccezione manuale</strong>Il calendario segue la turnazione ufficiale, i riposi settimanali e le riduzioni obbligatorie.';
+    $('#holidayEmpty').innerHTML='<strong>Nessuna ferie o permesso aggiuntivo</strong>Usa “Aggiungi” per registrare un periodo personale; Riposo Comunale e Ferie Comunali sono gestiti automaticamente.';
+    const vacationDays=personalHolidayDays(personal.filter(h=>h.type!=='permission'));
+    const permissions=personal.filter(h=>h.type==='permission');
+    $('#holidayVacationCounter').textContent=`${vacationDays} / 30 giorni`;
+    $('#holidayPermissionCounter').textContent=`${permissions.length} ${permissions.length===1?'permesso':'permessi'} · ${personalHolidayDays(permissions)} giorni`;
   }
 
 
@@ -886,30 +909,28 @@
     return [name,s.address||'',s.taxCode?`C.F. ${s.taxCode}`:'',s.vatNumber?`P. IVA ${s.vatNumber}`:''].filter(Boolean);
   }
   function registerDayData(year,month,day) {
-    const iso=`${year}-${pad(month)}-${pad(day)}`,revenues=state.revenues.filter(x=>x.date===iso),total=revenues.reduce((sum,x)=>sum+Number(x.amount||0),0),counts={};
-    revenues.forEach(x=>{const label=revenueMethod(x.method).label;counts[label]=(counts[label]||0)+1;});
+    const iso=`${year}-${pad(month)}-${pad(day)}`,revenues=state.revenues.filter(x=>x.date===iso),total=revenues.reduce((sum,x)=>sum+Number(x.amount||0),0);
     const absences=holidaysForDate(iso),mandatory=absences.find(x=>x.locked),personal=absences.find(x=>!x.locked),schedule=scheduleForDate(iso);
     let note='';
-    if(revenues.length) { note=Object.entries(counts).map(([label,count])=>`${label} ${count}`).join(' · '); if(counts.Uber||counts.FreeNow)note+=' · Uber/FreeNow lordi'; }
-    else if(iso<=today) note=schedule.forceWork?'Nessun incasso · lavoro autorizzato':schedule.forceRest?'Riposo da eccezione':mandatory?'Riduzione obbligatoria':personal?'Ferie':schedule.weeklyRest?'Riposo settimanale':'Riposo';
-    return {iso,total,note,hasValue:revenues.length>0||iso<=today};
+    if(!revenues.length&&iso<today) note=mandatory?(mandatory.modified?'Ferie comunale sostitutiva':'Ferie Comunale'):personal?(personal.type==='permission'?'Permesso':'Ferie'):schedule.weeklyRest?'Riposo Comunale':'Riposo Aggiuntivo';
+    return {iso,total,note,hasValue:revenues.length>0||iso<today};
   }
   function registerPageMarkup(year,month,pageNumber) {
     const days=new Date(year,month,0,12).getDate(),rows=[];
     for(let day=1;day<=31;day++) {
-      const data=day<=days?registerDayData(year,month,day):null,top=44.79+(day-1)*6.44;
-      rows.push(`<span class="register-amount" style="top:${top}mm">${data?.hasValue?data.total.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2}):''}</span><span class="register-note" style="top:${top}mm">${data?esc(data.note):''}</span>`);
+      const data=day<=days?registerDayData(year,month,day):null;
+      rows.push(`<tr><th scope="row">${day}</th><td class="register-daily-total">${data?.hasValue&&data.total?data.total.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2}):''}</td>${'<td></td>'.repeat(10)}<td class="register-day-status">${data?esc(data.note):''}</td></tr>`);
     }
     const total=state.revenues.filter(x=>x.date.startsWith(`${year}-${pad(month)}`)).reduce((sum,x)=>sum+Number(x.amount||0),0);
     const identity=registerProfileLines().map(esc).join('<br>');
-    return `<section class="register-page"><img src="${REGISTER_TEMPLATE_URL}" alt="Modulo registro corrispettivi"><div class="register-identity">${identity||'Dati anagrafici non disponibili'}</div><span class="register-check">✓</span><span class="register-year">${year}</span><span class="register-month">${esc(monthNames[month-1].toUpperCase())}</span><span class="register-page-number">PAG. ${pad(pageNumber)}</span>${rows.join('')}<span class="register-total">${total.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></section>`;
+    return `<section class="register-page"><header class="register-header"><div class="register-identity">${identity||'Dati anagrafici non disponibili'}</div><div class="register-heading"><strong>☑ REGISTRO DEI CORRISPETTIVI CON COPIA</strong><span>☐ PRIMA NOTA DEI CORRISPETTIVI</span><div><b>ANNO</b> ${year} <b>MESE DI</b> ${esc(monthNames[month-1].toUpperCase())}</div></div><strong class="register-page-number">PAG. ${pad(pageNumber)}</strong></header><table class="register-sheet"><colgroup><col class="col-day"><col class="col-total"><col span="6" class="col-small"><col span="2" class="col-medium"><col span="2" class="col-medium"><col class="col-notes"></colgroup><thead><tr><th rowspan="3">GIORNO</th><th rowspan="3">TOTALE<br><small>CORRISPETTIVI<br>GIORNALIERI</small></th><th colspan="6">CORRISPETTIVI</th><th colspan="2">CORRISPETTIVI<br><small>con emissione ricevuta fiscale</small></th><th colspan="2">OPERAZIONI<br><small>esenti o non imponibili</small></th><th rowspan="3">ANNOTAZIONI<br><small>solo riposi e ferie</small></th></tr><tr><th colspan="2">€</th><th>%</th><th colspan="2">€</th><th>%</th><th colspan="2">IMPORTO</th><th colspan="2">IMPORTO</th></tr><tr><th>€</th><th>cent.</th><th></th><th>€</th><th>cent.</th><th></th><th>€</th><th>cent.</th><th>€</th><th>cent.</th></tr></thead><tbody>${rows.join('')}</tbody><tfoot><tr><th>TOT.</th><td>${total.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td colspan="11"></td></tr></tfoot></table><footer class="register-footer"><section><strong>CALCOLI LIQUIDAZIONE IVA</strong><div>A - I.V.A. relativa alle operazioni attive</div><div>B - I.V.A. non versata nel mese o trimestre precedente</div><div>TOTALE I.V.A. A DEBITO (A+B)</div><div>C - I.V.A. su acquisti e spese</div><div>TOTALE I.V.A. A CREDITO</div></section><section><strong>ESTREMI DEL VERSAMENTO</strong><div>DATA ______________________________</div><div>€ _________________________________</div><div>estremi dell'Uff. I.V.A. __________________</div><div>a mezzo ____________________________</div></section></footer></section>`;
   }
   function exportTurnoverRegister() {
     const filter=reportFilter(),year=Number(String(filter.value).slice(0,4)),months=filter.type==='month'?[Number(filter.value.slice(5,7))]:Array.from({length:12},(_,index)=>index+1),popup=window.open('','_blank');
     if(!popup)return toast('Consenti l’apertura della finestra di esportazione.');
     const pages=months.map((month,index)=>registerPageMarkup(year,month,index+1)).join('');
     const title=filter.type==='month'?`Registro corrispettivi ${filter.label}`:`Registro corrispettivi ${year}`;
-    popup.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:0}*{box-sizing:border-box}html,body{margin:0;background:#d9dde4;font-family:Arial,sans-serif}.register-page{position:relative;width:210mm;height:297mm;margin:8mm auto;background:#fff;overflow:hidden;page-break-after:always}.register-page:last-child{page-break-after:auto}.register-page>img{position:absolute;inset:0;width:210mm;height:297mm;object-fit:fill}.register-identity{position:absolute;left:3.5mm;top:3.4mm;width:59mm;height:13mm;padding:1mm;font-size:6.6pt;line-height:1.25;color:#172033;overflow:hidden}.register-check{position:absolute;left:67.5mm;top:3.5mm;font-size:9pt;font-weight:bold;color:#102a4a}.register-year{position:absolute;left:83mm;top:19.7mm;width:18mm;text-align:center;font-size:7.5pt;font-weight:bold}.register-month{position:absolute;left:112mm;top:19.7mm;width:38mm;text-align:center;font-size:7.5pt;font-weight:bold}.register-page-number{position:absolute;right:7mm;top:18.7mm;width:30mm;height:7mm;padding:1.1mm 1mm;text-align:right;font-size:7pt;font-weight:bold;background:#fff}.register-amount{position:absolute;left:9.1mm;width:16.4mm;height:5.2mm;padding:.6mm .8mm 0 .4mm;text-align:right;font-size:6.2pt;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.76)}.register-note{position:absolute;left:163.5mm;width:36.5mm;height:5.6mm;padding:.4mm .5mm 0;font-size:4.5pt;line-height:1.08;overflow:hidden;background:rgba(255,255,255,.68)}.register-total{position:absolute;left:9.1mm;top:245.2mm;width:16.4mm;height:5mm;padding:.5mm .8mm;text-align:right;font-size:6.4pt;font-weight:bold;background:rgba(255,255,255,.82)}@media print{html,body{background:#fff}.register-page{margin:0}}</style></head><body>${pages}<script>window.addEventListener('load',()=>setTimeout(()=>window.print(),500));<\/script></body></html>`);
+    popup.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:5mm}*{box-sizing:border-box}html,body{margin:0;background:#d9dde4;font-family:Arial,sans-serif;color:#173252}.register-page{width:200mm;min-height:287mm;margin:7mm auto;padding:1.5mm;background:#fff;page-break-after:always}.register-page:last-child{page-break-after:auto}.register-header{height:25mm;display:grid;grid-template-columns:62mm 1fr 25mm;border:1px solid #4b6d8e}.register-identity{padding:2mm;font-size:7pt;line-height:1.35;border-right:1px solid #4b6d8e;overflow:hidden}.register-heading{display:grid;align-content:center;gap:1.2mm;padding:1.5mm 4mm;font-size:8pt}.register-heading strong{font-size:10pt}.register-heading div{display:flex;justify-content:space-around;padding-top:1mm}.register-page-number{align-self:end;padding:2.5mm 2mm;text-align:right;font-size:8pt}.register-sheet{width:100%;height:202mm;border-collapse:collapse;table-layout:fixed;font-size:5.8pt}.register-sheet th,.register-sheet td{border:1px solid #4b6d8e;padding:.45mm;text-align:center;overflow:hidden}.register-sheet thead{height:20mm}.register-sheet thead th{font-size:5.5pt;line-height:1.05}.register-sheet tbody tr{height:5.55mm}.register-sheet tbody th{font-size:6pt}.register-sheet tbody td:nth-child(4n){background:#e7f0f8}.register-sheet .col-day{width:5mm}.register-sheet .col-total{width:18mm}.register-sheet .col-small{width:8mm}.register-sheet .col-medium{width:12mm}.register-sheet .col-notes{width:39mm}.register-daily-total{text-align:right!important;padding-right:1.2mm!important;font-size:6.5pt;font-weight:700;font-variant-numeric:tabular-nums}.register-day-status{text-align:left!important;padding-left:1.2mm!important;font-size:5.8pt;font-weight:700;color:#563574}.register-sheet tfoot{height:6mm;font-weight:800}.register-footer{height:48mm;display:grid;grid-template-columns:1.35fr 1fr;border:1px solid #4b6d8e;border-top:0;font-size:6pt}.register-footer section{display:grid;grid-auto-rows:1fr}.register-footer section+section{border-left:1px solid #4b6d8e}.register-footer strong,.register-footer div{padding:1mm 1.5mm;border-bottom:1px solid #9cb0c2}.register-footer div:last-child{border-bottom:0}@media print{html,body{background:#fff}.register-page{margin:0}}</style></head><body>${pages}<script>window.addEventListener('load',()=>setTimeout(()=>window.print(),350));<\/script></body></html>`);
     popup.document.close(); popup.focus();
     toast(filter.type==='month'?'Registro mensile pronto per il salvataggio in PDF.':'Registro annuale pronto: una pagina per ogni mese.');
   }
@@ -1074,9 +1095,31 @@
   const fieldTemplates={
     revenue:item=>{const suggested=item.id?(item.shift||''):suggestedRevenueShift(item.date||today),method=item.method||'card'; return `<label>Data<input name="date" type="date" required value="${item.date||today}"></label><label>Importo lordo (€)<input name="amount" type="number" min="0.01" step="0.01" required inputmode="decimal" value="${item.amount||''}"></label><label>Tipologia incasso<select name="method">${Object.entries(revenueMethods).map(([key,meta])=>`<option value="${key}" ${method===key?'selected':''}>${meta.label}${meta.fee?` - fee ${meta.fee}%`:''}</option>`).join('')}</select><small id="revenueMethodHint" class="field-hint"></small></label><label>Turno<select name="shift" required><option value="">Seleziona turno</option>${revenueShiftOptions.map(x=>`<option value="${esc(x)}" ${suggested===x?'selected':''}>${esc(x)}</option>`).join('')}</select><small id="revenueShiftHint" class="field-hint"></small></label><label class="full">Note<textarea name="note" maxlength="250" placeholder="Dettagli facoltativi sull'incasso">${esc(item.note||'')}</textarea></label>`;},
     expense:item=>{const date=item.date||today,status=item.id?expenseStatus(item.status):(date>today?'planned':'paid'),categories=item.category&&!expenseCategories.includes(item.category)?[item.category,...expenseCategories]:expenseCategories;return `<label>Data / scadenza<input name="date" type="date" required value="${date}"></label><label>Importo (€)<input name="amount" type="number" min="0.01" step="0.01" required inputmode="decimal" value="${item.amount||''}"></label><label>Categoria<select name="category">${categories.map(x=>`<option ${item.category===x?'selected':''}>${esc(x)}</option>`).join('')}</select><small class="field-hint">Seleziona la tipologia di costo per il riepilogo e il Consuntivo.</small></label><label>Stato<select name="status"><option value="planned" ${status==='planned'?'selected':''}>Pianificata</option><option value="paid" ${status==='paid'?'selected':''}>Pagata</option><option value="cancelled" ${status==='cancelled'?'selected':''}>Annullata</option></select><small id="expenseStatusHint" class="field-hint">${item.id?'Stato salvato: modificabile.':date>today?'Data futura: proposta Pianificata.':'Data odierna o passata: proposta Pagata.'} Solo le spese pagate riducono il margine.</small></label><label>Metodo<select name="method"><option value="card" ${item.method==='card'?'selected':''}>Carta</option><option value="cash" ${item.method==='cash'?'selected':''}>Contanti</option></select></label><label class="full">Nota<input name="note" maxlength="100" value="${esc(item.note||'')}" placeholder="Dettaglio facoltativo"></label>`;},
-    holiday:item=>`<label>Dal<input name="start" type="date" required value="${item.start||today}"></label><label>Al<input name="end" type="date" required value="${item.end||today}"></label><label class="full">Nome periodo<input name="name" required maxlength="80" value="${esc(item.name||'Ferie')}" placeholder="Es. Ferie estive"></label><label class="full">Nota<input name="note" maxlength="120" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`,
+    holiday:item=>`<label>Tipo<select name="type"><option value="vacation" ${item.type!=='permission'?'selected':''}>Ferie</option><option value="permission" ${item.type==='permission'?'selected':''}>Permesso</option></select></label><label>Dal<input name="start" type="date" required value="${item.start||today}"></label><label>Al<input name="end" type="date" required value="${item.end||today}"></label><label class="full">Nome periodo<input name="name" required maxlength="80" value="${esc(item.name||(item.type==='permission'?'Permesso':'Ferie'))}" placeholder="Es. Ferie estive o permesso personale"></label><label class="full">Nota<input name="note" maxlength="120" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`,
     exception:item=>{const kind=item.kind||'shift';return `<label>Dal<input name="start" type="date" required value="${item.start||today}"></label><label>Al<input name="end" type="date" required value="${item.end||today}"></label><label class="full">Tipo di eccezione<select name="kind"><option value="shift" ${kind==='shift'?'selected':''}>Cambio turno</option><option value="work" ${kind==='work'?'selected':''}>Lavoro autorizzato durante il riposo</option><option value="rest" ${kind==='rest'?'selected':''}>Riposo aggiuntivo</option><option value="reduction" ${kind==='reduction'?'selected':''}>Periodo di riduzione sostitutivo</option></select><small class="field-hint">L'eccezione prevale sulla turnazione automatica nelle date indicate.</small></label><label class="full" id="exceptionShiftField">Turno sostitutivo<select name="shift">${revenueShiftOptions.map(value=>`<option value="${esc(value)}" ${item.shift===value?'selected':''}>${esc(value)}</option>`).join('')}</select></label><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Es. cambio autorizzato con licenza 1234"></label>`;}
   };
+  function openCalendarEdit(mode,dateISO,{id='',holidayId=''}={}) {
+    const existing=id?(state.shiftExceptions||[]).find(item=>item.id===id):null;
+    let item=existing?{...existing}:{id:'',kind:mode,start:dateISO,end:dateISO,note:''};
+    if(mode==='reduction'&&!existing) {
+      const holiday=state.holidays.find(entry=>entry.id===holidayId)||(state.holidays.find(entry=>entry.locked&&dateInRange(dateISO,entry.start,entry.end)));
+      if(!holiday)return toast('Periodo di Ferie Comunali non disponibile.');
+      const length=daysInclusive(holiday.start,holiday.end),replacementStartDate=parseDate(holiday.end),replacementEndDate=parseDate(holiday.end);
+      replacementStartDate.setDate(replacementStartDate.getDate()+1);replacementEndDate.setDate(replacementEndDate.getDate()+length);
+      const replacementStart=localISO(replacementStartDate),replacementEnd=localISO(replacementEndDate);
+      item={id:'',kind:'reduction',start:holiday.start,end:holiday.end,sourceHolidayId:holiday.id,replacementStart,replacementEnd,note:''};
+    }
+    const hidden=`<input name="kind" type="hidden" value="${esc(item.kind)}"><input name="start" type="hidden" value="${esc(item.start)}"><input name="end" type="hidden" value="${esc(item.end)}">${item.sourceHolidayId?`<input name="sourceHolidayId" type="hidden" value="${esc(item.sourceHolidayId)}">`:''}`;
+    let fields='';
+    if(mode==='shift') fields=`${hidden}<div class="calendar-edit-summary full"><strong>${dateLabel(dateISO)}</strong><span>Seleziona il turno che sostituisce quello previsto.</span></div><label class="full">Turno sostitutivo<select name="shift" required>${revenueShiftOptions.map(value=>`<option value="${esc(value)}" ${item.shift===value?'selected':''}>${esc(value)}</option>`).join('')}</select></label><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
+    else if(mode==='work') fields=`${hidden}<div class="calendar-edit-summary full"><strong>Lavoro autorizzato durante il riposo</strong><span>${dateLabel(item.start)}${item.end!==item.start?` → ${dateLabel(item.end)}`:''}. Salvando, il Riposo Comunale sarà derogato e mostrato in fuxia.</span></div><label class="full">Nota / autorizzazione<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Es. autorizzazione comunale"></label>`;
+    else if(mode==='reduction') fields=`${hidden}<div class="calendar-edit-summary full"><strong>Ferie Comunale originaria</strong><span>${dateLabel(item.start)} → ${dateLabel(item.end)}. La modifica si applica in blocco all'intero periodo.</span></div><label>Nuovo periodo dal<input name="replacementStart" type="date" required value="${esc(item.replacementStart||item.start)}"></label><label>Nuovo periodo al<input name="replacementEnd" type="date" required value="${esc(item.replacementEnd||item.end)}"></label><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
+    else fields=`${hidden}<div class="calendar-edit-summary full"><strong>Riposo Aggiuntivo</strong><span>${dateLabel(item.start)}${item.end!==item.start?` → ${dateLabel(item.end)}`:''}</span></div><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
+    $('#entryType').value='exception';$('#entryId').value=item.id||'';$('#entryFields').innerHTML=fields;
+    $('#modalKicker').textContent='CALENDARIO';
+    $('#modalTitle').textContent=mode==='shift'?'Modifica turno':mode==='work'?'Lavoro autorizzato durante il riposo':mode==='reduction'?'Ferie comunale sostitutiva':'Riposo Aggiuntivo';
+    $('#deleteEntry').classList.toggle('hidden',!item.id);$('#entryDialog').showModal();
+  }
   function openEntry(type,id='') {
     const list=type==='revenue'?state.revenues:type==='expense'?state.expenses:type==='holiday'?state.holidays:state.shiftExceptions;
     const item=id?list.find(x=>x.id===id)||{}:{};
@@ -1111,14 +1154,22 @@
       kindField.addEventListener('change',update);update();
     }
   }
-  $('#quickRevenue').addEventListener('click',()=>openEntry('revenue')); $('#quickExpense').addEventListener('click',()=>openEntry('expense')); $('#addHoliday').addEventListener('click',()=>openEntry('holiday')); $('#addShiftException').addEventListener('click',()=>openEntry('exception'));
+  $('#quickRevenue').addEventListener('click',()=>openEntry('revenue')); $('#quickExpense').addEventListener('click',()=>openEntry('expense')); $('#addHoliday').addEventListener('click',()=>openEntry('holiday'));
   $('#closeModal').addEventListener('click',()=>$('#entryDialog').close()); $('#cancelModal').addEventListener('click',()=>$('#entryDialog').close());
   document.addEventListener('click',e=>{const btn=e.target.closest('[data-edit]'); if(btn) openEntry(btn.dataset.edit,btn.dataset.id); const link=e.target.closest('[data-view-link]'); if(link) navigate(link.dataset.viewLink);});
   $('#entryForm').addEventListener('submit',e=>{
     e.preventDefault(); const type=$('#entryType').value,id=$('#entryId').value; const fd=Object.fromEntries(new FormData(e.currentTarget));
     if((type==='holiday'||type==='exception')&&fd.end<fd.start) return toast('La data finale deve essere successiva a quella iniziale.');
+    if(type==='exception'&&fd.kind==='reduction'&&fd.replacementEnd<fd.replacementStart)return toast('Il nuovo periodo delle Ferie Comunali non è valido.');
     const list=type==='revenue'?state.revenues:type==='expense'?state.expenses:type==='holiday'?state.holidays:state.shiftExceptions;
     const obj={id:id||uuid(),...fd}; if(fd.amount)obj.amount=Number(fd.amount);
+    if(type==='holiday') {
+      obj.type=obj.type==='permission'?'permission':'vacation';
+      const proposed=list.filter(item=>!item.locked&&item.id!==id&&item.type!=='permission');
+      if(obj.type==='vacation')proposed.push(obj);
+      const usedDays=personalHolidayDays(proposed);
+      if(usedDays>30)return toast(`Limite superato: ${usedDays} giorni di ferie aggiuntive su 30 disponibili.`);
+    }
     if(type==='exception'&&obj.kind!=='shift')delete obj.shift;
     const index=list.findIndex(x=>x.id===id); if(index>=0)list[index]=obj; else list.push(obj);
     if(type==='revenue'||type==='expense') {
@@ -1134,7 +1185,7 @@
     const key=type==='revenue'?'revenues':type==='expense'?'expenses':type==='holiday'?'holidays':'shiftExceptions'; state[key]=state[key].filter(x=>x.id!==id); save(); renderAll(); $('#entryDialog').close(); toast('Elemento eliminato.');
   });
 
-  function renderAll() { setupDashboardPicker(); renderDashboard(); renderHolidaySettings(); renderShiftExceptions(); renderReport(); settingsToForm(); }
+  function renderAll() { setupDashboardPicker(); renderDashboard(); renderHolidaySettings(); renderReport(); settingsToForm(); $('#settingsAppVersion').textContent=APP_VERSION; }
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state)checkExpenseReminders({announce:false});});
