@@ -1,4 +1,4 @@
-# AttiviTaxi 5.3.0
+# AttiviTaxi 5.4.0
 
 PWA statica e offline-first per la gestione locale di un’attività taxi.
 
@@ -8,23 +8,20 @@ PWA statica e offline-first per la gestione locale di un’attività taxi.
 - **Consuntivo** — stima fiscale mensile o annuale e registro corrispettivi ricostruito come tabella.
 - **Impostazioni** — profilo, licenza, radiotaxi, PDF turni, ferie e permessi, seconda guida, promemoria e backup.
 
-## Novità 5.3
+## Novità 5.4
 
-- Etichette **Riposo Comunale** e **Ferie Comunale** uniformate in tutta l’interfaccia.
-- **Riposo Aggiuntivo** nei giorni passati senza incassi e senza un’altra assenza.
-- Matita nel calendario per cambiare turno, autorizzare il lavoro durante il Riposo Comunale e spostare in blocco le Ferie Comunali.
-- Elementi modificati in fuxia; eliminata la voce generica Eccezione dalla legenda e dalle Impostazioni.
-- Ferie e permessi numerati con contatori; limite di 30 giorni per le sole ferie aggiuntive.
-- Versione applicativo visibile nelle Impostazioni.
-- Registro corrispettivi senza immagine di fondo e senza annotazioni per metodo; nei giorni senza incassi mostra riposi e ferie.
+- Lo spostamento delle **Ferie Comunali** non aggiunge più la voce “Ferie Comunale spostata” sui giorni originari e non cambia il bordo delle giornate coinvolte.
+- Il **turno non viene mostrato** nei giorni con ferie, permessi, Riposo Comunale o Riposo Aggiuntivo.
+- Il profilo di test elimina automaticamente gli incassi che ricadono in ferie personali, permessi o Ferie Comunali.
+- I riquadri delle **Impostazioni** usano un layout compatto a colonne, senza spazi vuoti tra box di altezza diversa.
 
 ## Profilo demo
 
-Il pulsante **Entra come utente di test** crea o aggiorna il profilo incorporato **Luca Bianchi · licenza 4578**. Il dataset 5.3 non contiene incassi o rifornimenti di sabato e domenica. In **Impostazioni → Dati** è disponibile **Ripristina dati demo**.
+Il pulsante **Entra come utente di test** crea o aggiorna il profilo incorporato **Luca Bianchi · licenza 4578**. Il dataset 5.4 non contiene incassi o rifornimenti di sabato e domenica. In **Impostazioni → Dati** è disponibile **Ripristina dati demo**.
 
 ## Pubblicazione su GitHub Pages
 
-Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings → Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`. Dopo il deploy eseguire un ricaricamento completo per acquisire la cache `attivitaxi-v5.3.0`.
+Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings → Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`. Dopo il deploy eseguire un ricaricamento completo per acquisire la cache `attivitaxi-v5.4.0`.
 
 ## Avvertenze
 

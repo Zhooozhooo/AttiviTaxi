@@ -2,7 +2,7 @@
 
 1. Aprire il repository `AttiviTaxi` su GitHub.
 2. In **Code**, caricare tutti i file di questa cartella nella root e confermare la sostituzione dei file omonimi.
-3. Creare il commit con messaggio `AttiviTaxi 5.3.0 - calendario ed export` sul branch `main`.
+3. Creare il commit con messaggio `AttiviTaxi 5.4.0 - calendario e impostazioni compatte` sul branch `main`.
 4. Attendere il workflow **pages build and deployment** con esito verde.
 5. Aprire il sito e ricaricare una volta; la nuova cache PWA sostituisce la versione precedente.
 

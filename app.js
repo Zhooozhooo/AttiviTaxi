@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '5.3.0';
+  const APP_VERSION = '5.4.0';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -156,7 +156,14 @@
   function seededTestData() {
     if (!TEST_PROFILE?.data) return null;
     const name = TEST_PROFILE.name || TEST_PROFILE.data.settings?.name || 'Utente di test';
-    return normalizeData(JSON.parse(JSON.stringify(TEST_PROFILE.data)), name);
+    return removeTestRevenuesDuringAbsences(normalizeData(JSON.parse(JSON.stringify(TEST_PROFILE.data)), name));
+  }
+  function removeTestRevenuesDuringAbsences(data) {
+    if(!data) return data;
+    const periods=[...(data.holidays||[])];
+    if(shiftRules?.mandatoryRestPeriods) periods.push(...shiftRules.mandatoryRestPeriods(data.settings?.license,data.settings?.licenseType));
+    data.revenues=(data.revenues||[]).filter(item=>!periods.some(period=>period.start<=item.date&&period.end>=item.date));
+    return data;
   }
   function mergeSeededCollection(current, seeded) {
     const custom=(Array.isArray(current)?current:[]).filter(item=>!String(item?.id||'').startsWith('demo4578-')&&item?.source!=='QG/2926/2025');
@@ -183,7 +190,7 @@
         const value=current.settings?.[key],missing=value===undefined||value===null||value===''||(Array.isArray(value)&&!value.length);
         if(missing&&seed.settings?.[key]!==undefined){current.settings[key]=JSON.parse(JSON.stringify(seed.settings[key]));changed=true;}
       });
-      account.data=normalizeData(current,seed.settings.name);
+      account.data=removeTestRevenuesDuringAbsences(normalizeData(current,seed.settings.name));
     }
     account.name=account.data.settings.name||TEST_PROFILE.name||'Utente di test';
     account.isTestAccount=true;
@@ -575,14 +582,16 @@
     const value=homePeriodValue(),rows=homeRows('day',value),data=homeTransactionTotals('day',value);
     $('#homeDayTitle').textContent=`${homeTypeLabel()} · ${dateLabel(value)}`;
     $('#homeDayCount').textContent=`${rows.length} ${rows.length===1?'voce':'voci'} · ${homeTotalLabel(data)}`;
-    const schedule=scheduleForDate(value),shift=schedule.shift,holidays=holidaysForDate(value),automatic=holidays.filter(h=>h.locked),personal=holidays.filter(h=>!h.locked);
+    const schedule=scheduleForDate(value),shift=schedule.shift,holidays=holidaysForDate(value),automatic=holidays.filter(h=>h.locked),personal=holidays.filter(h=>!h.locked),calendarExceptions=schedule.exceptions.filter(item=>item.kind!=='reduction');
+    const additionalRest=value<today&&!data.revenues.length&&!schedule.weeklyRest&&!automatic.length&&!personal.length&&!calendarExceptions.length;
+    const hasAbsence=!!(schedule.weeklyRest||schedule.forceRest||automatic.length||personal.length||additionalRest);
     const context=[];
-    if(shift) context.push(`<span class="home-context-chip shift"><b>Turno</b>${esc(shift.turn?`T${shift.turn} · ${shift.name}`:shift.name)} · ${esc(shift.hours)}</span>`);
+    if(shift&&!hasAbsence) context.push(`<span class="home-context-chip shift"><b>Turno</b>${esc(shift.turn?`T${shift.turn} · ${shift.name}`:shift.name)} · ${esc(shift.hours)}</span>`);
     if(schedule.weeklyRest)context.push(`<span class="home-context-chip rest"><b>Riposo Comunale</b>${esc(schedule.weeklyRest.band)} · ${esc(schedule.weeklyRest.note)}</span>`);
     automatic.forEach(h=>context.push(`<span class="home-context-chip ${h.modified?'modified':'reduction'}"><b>${h.modified?'Ferie comunale sostitutiva':'Ferie Comunale'}</b>${esc(h.name)}</span>`));
     personal.forEach(h=>context.push(`<span class="home-context-chip personal"><b>${h.type==='permission'?'Permesso':'Ferie personali'}</b>${esc(h.name)}</span>`));
-    schedule.exceptions.filter(item=>item.kind!=='shift'&&item.kind!=='reduction').forEach(item=>context.push(`<span class="home-context-chip modified"><b>Modifica calendario</b>${esc(shiftExceptionLabel(item))}</span>`));
-    if(value<today&&!data.revenues.length&&!schedule.weeklyRest&&!automatic.length&&!personal.length&&!schedule.exceptions.length)context.push('<span class="home-context-chip additional-rest"><b>Riposo Aggiuntivo</b>Nessun incasso registrato</span>');
+    calendarExceptions.filter(item=>item.kind!=='shift').forEach(item=>context.push(`<span class="home-context-chip modified"><b>Modifica calendario</b>${esc(shiftExceptionLabel(item))}</span>`));
+    if(additionalRest)context.push('<span class="home-context-chip additional-rest"><b>Riposo Aggiuntivo</b>Nessun incasso registrato</span>');
     $('#homeDayContext').innerHTML=context.join('')||'<span class="home-context-empty">Nessun turno o periodo di assenza disponibile per questa data.</span>';
     $('#homeDayList').innerHTML=rows.sort((a,b)=>a.kind.localeCompare(b.kind)).map(homeEntryMarkup).join('');
     $('#homeDayEmpty').classList.toggle('hidden',rows.length>0);
@@ -603,23 +612,25 @@
     if(schedule.weeklyRest)classes.push('has-weekly-rest');
     if(mandatory.some(h=>!h.modified))classes.push('has-mandatory-reduction');
     if(personal.length)classes.push('has-personal-holiday');
-    if(schedule.exceptions.length||mandatory.some(h=>h.modified))classes.push('has-exception');
+    const calendarExceptions=schedule.exceptions.filter(item=>item.kind!=='reduction');
+    if(calendarExceptions.length)classes.push('has-exception');
     const amounts=[];
     if(homeIncludes('revenues')&&data.revenues.length)amounts.push(`<span class="home-day-amount revenue">+ ${money(data.revenue)}</span>`);
     if(homeIncludes('expenses')&&paidCount)amounts.push(`<span class="home-day-amount expense">− ${money(data.paid)}</span>`);
     if(homeIncludes('expenses')&&plannedCount)amounts.push(`<span class="home-day-amount planned">◷ ${money(data.planned)}</span>`);
-    const events=[],shiftChange=schedule.exceptions.find(item=>item.kind==='shift'&&dateInRange(dateISO,item.start,item.end)),workChange=schedule.exceptions.find(item=>item.kind==='work'&&dateInRange(dateISO,item.start,item.end)),restChange=schedule.exceptions.find(item=>item.kind==='rest'&&dateInRange(dateISO,item.start,item.end)),movedOriginal=schedule.exceptions.find(item=>item.kind==='reduction'&&dateInRange(dateISO,item.start,item.end));
+    const events=[],shiftChange=schedule.exceptions.find(item=>item.kind==='shift'&&dateInRange(dateISO,item.start,item.end)),workChange=schedule.exceptions.find(item=>item.kind==='work'&&dateInRange(dateISO,item.start,item.end)),restChange=schedule.exceptions.find(item=>item.kind==='rest'&&dateInRange(dateISO,item.start,item.end));
+    const additionalRest=dateISO<today&&!data.revenues.length&&!schedule.weeklyRest&&!mandatory.length&&!personal.length&&!workChange&&!restChange;
+    const hasAbsence=!!(schedule.weeklyRest||schedule.forceRest||mandatory.length||personal.length||restChange||additionalRest);
     if(workChange)events.push(calendarEventMarkup('Lavoro autorizzato durante il riposo','modified','work',dateISO,{id:workChange.id}));
     else if(schedule.weeklyRest)events.push(calendarEventMarkup('Riposo Comunale','rest','work',dateISO));
-    if(movedOriginal&&!mandatory.some(h=>h.exceptionId===movedOriginal.id))events.push(calendarEventMarkup('Ferie Comunale spostata','modified','reduction',dateISO,{id:movedOriginal.id}));
     mandatory.forEach(h=>events.push(calendarEventMarkup(h.modified?'Ferie comunale sostitutiva':'Ferie Comunale',h.modified?'modified':'reduction','reduction',dateISO,h.modified?{id:h.exceptionId}:{holidayId:h.id})));
     personal.forEach(h=>events.push(`<span class="home-calendar-event ${h.type==='permission'?'permission':'personal'}">${esc(h.name)}</span>`));
     if(restChange)events.push(calendarEventMarkup('Riposo Aggiuntivo','modified','rest',dateISO,{id:restChange.id}));
-    else if(dateISO<today&&!data.revenues.length&&!schedule.weeklyRest&&!mandatory.length&&!personal.length&&!workChange&&!movedOriginal)events.push('<span class="home-calendar-event additional-rest">Riposo Aggiuntivo</span>');
-    if(shift)events.push(calendarEventMarkup(`${shift.turn?`T${shift.turn} · `:''}${shift.name}`,shiftChange?'modified':'shift','shift',dateISO,shiftChange?{id:shiftChange.id}:{}));
+    else if(additionalRest)events.push('<span class="home-calendar-event additional-rest">Riposo Aggiuntivo</span>');
+    if(shift&&!hasAbsence)events.push(calendarEventMarkup(`${shift.turn?`T${shift.turn} · `:''}${shift.name}`,shiftChange?'modified':'shift','shift',dateISO,shiftChange?{id:shiftChange.id}:{}));
     const visibleEvents=events.slice(0,5),extra=events.length>5?`<span class="home-calendar-more">+${events.length-5} dettagli</span>`:'';
-    const title=[dateLabel(dateISO),data.revenues.length?`Incassi ${money(data.revenue)}`:'',paidCount?`Spese pagate ${money(data.paid)}`:'',plannedCount?`Spese pianificate ${money(data.planned)}`:'',schedule.weeklyRest?.note||'',...holidays.map(h=>h.name),...schedule.exceptions.map(shiftExceptionLabel),shift?.name||''].filter(Boolean).join(' · ');
-    const flags=[schedule.weeklyRest?'<i class="rest" title="Riposo Comunale"></i>':'',mandatory.some(h=>!h.modified)?'<i class="reduction" title="Ferie Comunale"></i>':'',personal.length?'<i class="personal" title="Ferie o permesso personale"></i>':'',(schedule.exceptions.length||mandatory.some(h=>h.modified))?'<i class="modified" title="Elemento modificato"></i>':''].join('');
+    const title=[dateLabel(dateISO),data.revenues.length?`Incassi ${money(data.revenue)}`:'',paidCount?`Spese pagate ${money(data.paid)}`:'',plannedCount?`Spese pianificate ${money(data.planned)}`:'',schedule.weeklyRest?.note||'',...holidays.map(h=>h.name),...calendarExceptions.map(shiftExceptionLabel),!hasAbsence?(shift?.name||''):''].filter(Boolean).join(' · ');
+    const flags=[schedule.weeklyRest?'<i class="rest" title="Riposo Comunale"></i>':'',mandatory.some(h=>!h.modified)?'<i class="reduction" title="Ferie Comunale"></i>':'',personal.length?'<i class="personal" title="Ferie o permesso personale"></i>':'',calendarExceptions.length?'<i class="modified" title="Elemento modificato"></i>':''].join('');
     return `<div class="${classes.join(' ')}" data-home-date="${dateISO}" title="${esc(title)}"><span class="home-calendar-day-heading"><span class="home-calendar-day-number">${day}</span><span class="home-calendar-flags" aria-hidden="true">${flags}</span></span><div class="home-day-amounts">${amounts.join('')}</div><div class="home-calendar-events">${visibleEvents.join('')}${extra}</div></div>`;
   }
   function renderHomeMonth() {
@@ -645,8 +656,8 @@
       if(schedule.weeklyRest)summary.rest+=1;
       if(holidays.some(item=>item.locked))summary.reduction+=1;
       if(holidays.some(item=>!item.locked))summary.personal+=1;
-      if(schedule.exceptions.length)summary.exception+=1;
-      if(dateISO<today&&!state.revenues.some(item=>item.date===dateISO)&&!schedule.weeklyRest&&!holidays.length&&!schedule.exceptions.length)summary.additional+=1;
+       if(schedule.exceptions.some(item=>item.kind!=='reduction'))summary.exception+=1;
+       if(dateISO<today&&!state.revenues.some(item=>item.date===dateISO)&&!schedule.weeklyRest&&!holidays.length&&!schedule.exceptions.some(item=>item.kind!=='reduction'))summary.additional+=1;
     }
     return summary;
   }
