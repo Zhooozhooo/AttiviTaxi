@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '5.0.0';
+  const APP_VERSION = '5.1.0';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -142,6 +142,14 @@
       reminderLog: data?.reminderLog && typeof data.reminderLog === 'object' && !Array.isArray(data.reminderLog) ? data.reminderLog : {},
        settings: {...base.settings, ...incomingSettings, businessMode:incomingSettings.businessMode||(incomingSettings.vatNumber?'vat':'cooperative'), radioTaxi:Array.isArray(incomingSettings.radioTaxi)?incomingSettings.radioTaxi:[], fiscalRegime:incomingSettings.fiscalRegime==='ordinary'?'ordinary':'flat', taxRateFirst:5, taxRateAfter:15, secondDriverAssignments:assignments, inpsManagement:incomingSettings.inpsManagement==='merchant'?'merchant':'artisan', inpsReduction35:incomingSettings.inpsReduction35!==false, secondDriverCashAmount:undefined, name: incomingSettings.name || name || base.settings.name, cardOnly:undefined}
     };
+  }
+  function isCurrentTestAccount() {
+    return !!store.accounts[userEmail]?.isTestAccount;
+  }
+  function seededTestData() {
+    if (!TEST_PROFILE?.data) return null;
+    const name = TEST_PROFILE.name || TEST_PROFILE.data.settings?.name || 'Utente di test';
+    return normalizeData(JSON.parse(JSON.stringify(TEST_PROFILE.data)), name);
   }
   function save() {
     if (!userEmail || !state || !store.accounts[userEmail]) return;
@@ -329,9 +337,9 @@
   $('#testLoginBtn').addEventListener('click', () => {
     if (!TEST_PROFILE?.email || !TEST_PROFILE?.data) return toast('Il profilo di test non è disponibile.');
     const email = String(TEST_PROFILE.email).trim().toLowerCase();
+    const created = !store.accounts[email];
     if (!store.accounts[email]) {
       const name = TEST_PROFILE.name || TEST_PROFILE.data.settings?.name || 'Utente di test';
-      const testData = JSON.parse(JSON.stringify(TEST_PROFILE.data));
       store.accounts[email] = {
         name,
         salt:'',
@@ -339,14 +347,14 @@
         isTestAccount:true,
         seedVersion:TEST_PROFILE.seedVersion || APP_VERSION,
         createdAt:new Date().toISOString(),
-        data:normalizeData(testData, name)
+        data:seededTestData()
       };
       persistStore();
     }
     userEmail = email;
     localStorage.setItem(SESSION_KEY, email);
     enterApp();
-    toast('Accesso test effettuato: dati gennaio–novembre 2026 caricati.');
+    toast(created?'Accesso test effettuato: simulazione licenza 4578 caricata.':'Accesso test effettuato: modifiche locali conservate.');
   });
   function logout() { save(); localStorage.removeItem(SESSION_KEY); userEmail=''; state=null; $('.sidebar').classList.remove('open'); showAuth(); }
   $('#logoutBtn').addEventListener('click',logout);
@@ -937,6 +945,7 @@
     $('#settingsSecondDriver').checked=!!s.secondDriver; $('#settingsSecondDriverAmount').value=s.secondDriverAmount||0;
     $('#settingsStartYear').value=s.startYear||currentYear; $('#settingsStartYear').max=currentYear; $('#settingsFiscalRegime').value=s.fiscalRegime==='ordinary'?'ordinary':'flat'; $('#settingsProfitability').value=s.profitability; $('#settingsOrdinaryExpenseDeductibility').value=s.ordinaryExpenseDeductibility??100; $('#settingsOrdinaryOtherCosts').value=s.ordinaryOtherCosts||0; $('#settingsOrdinaryOtherDeductions').value=s.ordinaryOtherDeductions||0; $('#settingsOrdinaryTaxCredits').value=s.ordinaryTaxCredits||0; $('#settingsRegionalSurtaxRate').value=s.regionalSurtaxRate||0; $('#settingsMunicipalSurtaxRate').value=s.municipalSurtaxRate||0; $('#settingsInpsManagement').value=s.inpsManagement==='merchant'?'merchant':'artisan'; $('#settingsInpsReduction35').checked=s.inpsReduction35!==false;
     $('#settingsExpenseReminders').checked=s.expenseReminders!==false; updateNotificationStatus();
+    $('#resetDemoProfile').classList.toggle('hidden',!isCurrentTestAccount());
     populateSecondDriverYears(); updateSettingsSecondDriverFields(); updateSettingsFiscalSummary();
   }
   function updateSettingsFiscalSummary() {
@@ -995,6 +1004,18 @@
     state.revenues.push({id:uuid(),date:day(0),amount:145,method:'card',shift:'Mattina 1',note:'Servizi in città'},{id:uuid(),date:day(0),amount:82,method:'cash',shift:'Pomeriggio 1',note:''},{id:uuid(),date:day(1),amount:196,method:'card',shift:'Mattina 2',note:'Servizi aeroporto'},{id:uuid(),date:day(2),amount:114,method:'other',shift:'Intermedio',note:''});
     state.expenses.push({id:uuid(),date:day(1),amount:48,category:'Carburante',status:'paid',method:'card',note:'Rifornimento'},{id:uuid(),date:day(5),amount:220,category:'Manutenzione',status:'planned',method:'card',note:'Tagliando'});
     save(); populateReportYears(); renderAll(); toast('Dati dimostrativi caricati.');
+  });
+  $('#resetDemoProfile').addEventListener('click',()=>{
+    if(!isCurrentTestAccount()||!TEST_PROFILE?.data) return toast('Il ripristino è disponibile solo per il profilo di test.');
+    if(!confirm('Ripristinare il profilo demo licenza 4578? Tutte le modifiche effettuate durante i test saranno eliminate.')) return;
+    const account=store.accounts[userEmail],name=TEST_PROFILE.name||TEST_PROFILE.data.settings?.name||'Utente di test';
+    state=seededTestData();
+    account.name=name;
+    account.data=state;
+    account.seedVersion=TEST_PROFILE.seedVersion||APP_VERSION;
+    syncMandatoryHolidays();
+    save(); populateReportYears(); renderAll();
+    toast('Profilo demo ripristinato ai dati iniziali.');
   });
 
   const fieldTemplates={

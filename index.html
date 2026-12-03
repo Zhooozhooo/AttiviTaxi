@@ -42,7 +42,7 @@
 <button class="primary wide" type="submit">Accedi</button>
 <div aria-hidden="true" class="auth-divider"><span>oppure</span></div>
 <div class="test-login-card">
-<div class="test-login-copy"><span class="test-badge">TEST</span><div><strong>Prova AttiviTaxi con dati già caricati</strong><small>Simulazione completa da gennaio a novembre 2026.</small></div></div>
+<div class="test-login-copy"><span class="test-badge">TEST</span><div><strong>Prova AttiviTaxi con dati già caricati</strong><small>Simulazione realistica licenza 4578, dal 1° gennaio al 3 dicembre 2026.</small></div></div>
 <button class="secondary wide test-login-button" id="testLoginBtn" type="button"><span aria-hidden="true">▶</span> Entra come utente di test</button>
 <small class="test-login-note">Non servono email o password. Le eventuali modifiche restano salvate solo su questo dispositivo.</small>
 </div>
@@ -213,7 +213,7 @@
 <div class="empty hidden" id="holidayEmpty"></div>
 </article>
 <article class="card settings-card exception-settings-card"><div class="settings-card-heading"><div><p class="eyebrow">TURNI E RIPOSI</p><h3>Eccezioni manuali</h3></div><button class="primary compact-action" id="addShiftException" type="button">＋ Aggiungi</button></div><p class="muted">Registra cambi turno, giornate di lavoro autorizzate, riposi aggiuntivi o periodi di riduzione sostitutivi. Le eccezioni prevalgono sul calendario automatico.</p><div class="exception-list" id="shiftExceptionList"></div><div class="empty hidden" id="shiftExceptionEmpty"></div></article>
-<article class="card settings-card data-settings-card"><p class="eyebrow">DATI</p><h3>Backup e ripristino</h3><p class="muted">Scarica una copia completa del profilo o importa un backup precedente.</p><div class="stack-actions"><button class="secondary" id="exportData" type="button">Esporta backup JSON</button><label class="file-button">Importa backup JSON<input accept="application/json" id="importData" type="file"/></label><button class="text-btn danger" id="loadDemo" type="button">Carica dati dimostrativi</button><button class="text-btn danger" id="deleteProfile" type="button">Elimina questo profilo</button></div></article>
+<article class="card settings-card data-settings-card"><p class="eyebrow">DATI</p><h3>Backup e ripristino</h3><p class="muted">Scarica una copia completa del profilo o importa un backup precedente.</p><div class="stack-actions"><button class="secondary" id="exportData" type="button">Esporta backup JSON</button><label class="file-button">Importa backup JSON<input accept="application/json" id="importData" type="file"/></label><button class="secondary hidden" id="resetDemoProfile" type="button">Ripristina dati demo</button><button class="text-btn danger" id="loadDemo" type="button">Carica dati dimostrativi</button><button class="text-btn danger" id="deleteProfile" type="button">Elimina questo profilo</button></div></article>
 <article class="card settings-card reminder-settings-card"><p class="eyebrow">PROMEMORIA SPESE</p><h3>Scadenze pianificate</h3><label class="toggle-row"><span>Promemoria 5 giorni e 1 giorno prima</span><input id="settingsExpenseReminders" type="checkbox"/></label><button class="secondary" id="enableExpenseNotifications" type="button">Attiva notifiche di sistema</button><p class="muted" id="notificationStatus"></p><p class="muted">I promemoria nell’app sono sempre verificati all’apertura. Le notifiche di sistema dipendono dai permessi del browser e, su iPhone, richiedono l’installazione dalla schermata Home.</p></article>
 </div>
 </section>

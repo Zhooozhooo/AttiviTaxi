@@ -1,4 +1,4 @@
-# AttiviTaxi 5.0.0
+# AttiviTaxi 5.1.0
 
 PWA statica e offline-first per la gestione locale di un’attività taxi.
 
@@ -7,6 +7,12 @@ PWA statica e offline-first per la gestione locale di un’attività taxi.
 - **Home** - viste Giorno, Mese e Anno, calendario unificato, composizione e movimenti.
 - **Consuntivo** - stima fiscale mensile o annuale per regime forfettario o ordinario.
 - **Impostazioni** - profilo, licenza, radiotaxi, turni, riposi, eccezioni, ferie, seconda guida, promemoria e backup.
+
+## Novità 5.1
+
+- Il pulsante **Entra come utente di test** incorpora il profilo completo **Luca Bianchi · demo licenza 4578**, senza richiedere l'importazione di un backup.
+- Il primo accesso crea automaticamente il dataset; gli accessi successivi conservano le modifiche locali.
+- Nel profilo di test, **Impostazioni → Dati** include **Ripristina dati demo** per tornare alla simulazione iniziale.
 
 ## Novità 5.0
 
