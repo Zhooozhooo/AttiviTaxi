@@ -1,4 +1,4 @@
-# AttiviTaxi 5.4.0
+# AttiviTaxi 5.5.0
 
 PWA statica e offline-first per la gestione locale di un’attività taxi.
 
@@ -21,7 +21,7 @@ Il pulsante **Entra come utente di test** crea o aggiorna il profilo incorporato
 
 ## Pubblicazione su GitHub Pages
 
-Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings → Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`. Dopo il deploy eseguire un ricaricamento completo per acquisire la cache `attivitaxi-v5.4.0`.
+Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings → Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`. Dopo il deploy eseguire un ricaricamento completo per acquisire la cache `attivitaxi-v5.5.0`.
 
 ## Avvertenze
 

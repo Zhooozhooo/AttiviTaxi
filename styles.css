@@ -245,3 +245,22 @@ main{background:linear-gradient(180deg,#f6f8fb 0,#f3f5f8 100%);min-height:calc(1
 .settings-grid .settings-column .settings-card,.settings-grid .settings-column .second-driver-card,.settings-grid .settings-column .holiday-settings-card,.settings-grid .settings-column .data-settings-card,.settings-grid .settings-column .reminder-settings-card{display:flex;width:100%;margin:0;grid-column:auto}
 @media(max-width:1050px){.settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.settings-column:last-child{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}.settings-column:last-child .holiday-settings-card{grid-column:1/-1}}
 @media(max-width:760px){.settings-grid{grid-template-columns:1fr}.settings-column,.settings-column:last-child{grid-column:1;grid-template-columns:1fr;gap:.8rem}.settings-column:last-child .holiday-settings-card{grid-column:1}}
+
+/* AttiviTaxi 5.5 - iPhone: niente zoom sui campi e rispetto delle aree sicure PWA */
+html{min-height:100%}
+body,.app-shell{min-height:100vh;min-height:100dvh}
+@supports (-webkit-touch-callout:none){
+  @media(max-width:760px){
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea{font-size:16px!important}
+  }
+}
+@media(max-width:760px){
+  .topbar{height:calc(70px + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(1rem,env(safe-area-inset-right)) 0 max(1rem,env(safe-area-inset-left))}
+  main{min-height:calc(100dvh - 70px - env(safe-area-inset-top));padding:1rem max(1rem,env(safe-area-inset-right)) calc(6.5rem + env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
+  .bottom-nav{height:calc(72px + env(safe-area-inset-bottom));padding:0 max(.6rem,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(.6rem,env(safe-area-inset-left))}
+  .auth-panel{min-height:100vh;min-height:100dvh;padding:max(1.5rem,env(safe-area-inset-top)) max(1.5rem,env(safe-area-inset-right)) max(1.5rem,env(safe-area-inset-bottom)) max(1.5rem,env(safe-area-inset-left))}
+  .home-toolbar-shell{top:calc(70px + env(safe-area-inset-top) + .25rem)}
+  .modal{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem)}
+  .modal form{max-height:inherit;overflow-y:auto}
+  .toast{bottom:calc(72px + env(safe-area-inset-bottom) + .75rem)}
+}
