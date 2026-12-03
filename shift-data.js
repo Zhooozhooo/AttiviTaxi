@@ -54,5 +54,42 @@
     ];
   }
 
-  window.TAXI_SHIFT_RULES={SCHEDULE_START,SCHEDULE_END,ROTATION,SHIFT_NAMES,WEEKDAY_HOURS,WEEKEND_HOURS,groupForLicense,getShift,mandatoryRestPeriods,addDays,saturdayFor};
+  function weeklyRestBand(license, type='ordinary') {
+    const n=Number.parseInt(license,10); if (!Number.isFinite(n) || n<=0) return null;
+    if(type==='mu') {
+      if(n<=66) return 0;
+      if(n<=134) return 1;
+      if(n<=200) return 2;
+      return null;
+    }
+    if(n<=2882) return 0;
+    if(n<=5766) return 1;
+    return 2;
+  }
+
+  /* La colonna "Licenze non in servizio" ruota ogni tre settimane:
+     sabato T1-T5, domenica tutti i turni, lunedi T6-T7. */
+  function weeklyRestForDate(dateISO, license, type='ordinary', mode='official', turnOverride=null, secondDriver=false) {
+    const band=weeklyRestBand(license,type);
+    if(band===null || dateISO<SCHEDULE_START || dateISO>SCHEDULE_END || isReductionPeriod(dateISO)) return null;
+    const weekStart=saturdayFor(dateISO);
+    const weekIndex=Math.floor((dayNumber(weekStart)-dayNumber(SCHEDULE_START))/7);
+    if(weekIndex<0 || weekIndex>52 || weekIndex%3!==band) return null;
+    const shift=getShift(dateISO,license,mode),turn=Number(turnOverride)||(shift?.turn||null),day=parse(dateISO).getDay();
+    const lateTurn=!secondDriver&&(turn===6||turn===7);
+    const isRest=day===0 || (lateTurn?day===1:day===6);
+    if(!isRest) return null;
+    const bandLabels=type==='mu'?['MU 1-66','MU 67-134','MU 135-200']:['Licenze 1-2882','Licenze 2883-5766','Licenze 5767-fine numerazione'];
+    return {
+      key:`weekly-${weekStart}-${band}`,
+      name:'Riposo settimanale',
+      date:dateISO,
+      weekStart,
+      weekEnd:addDays(weekStart,6),
+      band:bandLabels[band],
+      note:`Licenza non in servizio - ${lateTurn?'T6/T7 domenica e lunedi':secondDriver?'seconda guida: riposo con T1-T5 sabato e domenica':'T1-T5 sabato e domenica'}`
+    };
+  }
+
+  window.TAXI_SHIFT_RULES={SCHEDULE_START,SCHEDULE_END,ROTATION,SHIFT_NAMES,WEEKDAY_HOURS,WEEKEND_HOURS,groupForLicense,getShift,mandatoryRestPeriods,weeklyRestBand,weeklyRestForDate,addDays,saturdayFor};
 })();
