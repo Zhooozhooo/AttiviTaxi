@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '5.1.0';
+  const APP_VERSION = '5.2.0';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -150,6 +150,38 @@
     if (!TEST_PROFILE?.data) return null;
     const name = TEST_PROFILE.name || TEST_PROFILE.data.settings?.name || 'Utente di test';
     return normalizeData(JSON.parse(JSON.stringify(TEST_PROFILE.data)), name);
+  }
+  function mergeSeededCollection(current, seeded) {
+    const custom=(Array.isArray(current)?current:[]).filter(item=>!String(item?.id||'').startsWith('demo4578-')&&item?.source!=='QG/2926/2025');
+    return [...JSON.parse(JSON.stringify(seeded||[])),...custom];
+  }
+  function upgradeSeededTestAccount(account) {
+    const seed=seededTestData();
+    if(!account||!seed) return false;
+    const targetVersion=TEST_PROFILE.seedVersion||APP_VERSION,previousVersion=String(account.seedVersion||'');
+    const recognizedSeed=previousVersion.startsWith('demo-licenza-4578-2026-');
+    let changed=previousVersion!==targetVersion||!account.isTestAccount;
+    if(!recognizedSeed) {
+      account.data=seed;
+      changed=true;
+    } else {
+      const current=normalizeData(account.data,account.name);
+      if(previousVersion!==targetVersion) {
+        current.revenues=mergeSeededCollection(current.revenues,seed.revenues);
+        current.expenses=mergeSeededCollection(current.expenses,seed.expenses);
+        current.holidays=mergeSeededCollection(current.holidays,seed.holidays);
+      }
+      const requiredSettings=['name','firstName','lastName','taxCode','businessMode','vatNumber','radioTaxi','address','business','license','licenseType','shiftMode','startYear','fiscalRegime','profitability','inpsManagement'];
+      requiredSettings.forEach(key=>{
+        const value=current.settings?.[key],missing=value===undefined||value===null||value===''||(Array.isArray(value)&&!value.length);
+        if(missing&&seed.settings?.[key]!==undefined){current.settings[key]=JSON.parse(JSON.stringify(seed.settings[key]));changed=true;}
+      });
+      account.data=normalizeData(current,seed.settings.name);
+    }
+    account.name=account.data.settings.name||TEST_PROFILE.name||'Utente di test';
+    account.isTestAccount=true;
+    account.seedVersion=targetVersion;
+    return changed;
   }
   function save() {
     if (!userEmail || !state || !store.accounts[userEmail]) return;
@@ -338,6 +370,7 @@
     if (!TEST_PROFILE?.email || !TEST_PROFILE?.data) return toast('Il profilo di test non è disponibile.');
     const email = String(TEST_PROFILE.email).trim().toLowerCase();
     const created = !store.accounts[email];
+    let upgraded=false;
     if (!store.accounts[email]) {
       const name = TEST_PROFILE.name || TEST_PROFILE.data.settings?.name || 'Utente di test';
       store.accounts[email] = {
@@ -349,12 +382,12 @@
         createdAt:new Date().toISOString(),
         data:seededTestData()
       };
-      persistStore();
-    }
+    } else upgraded=upgradeSeededTestAccount(store.accounts[email]);
+    persistStore();
     userEmail = email;
     localStorage.setItem(SESSION_KEY, email);
     enterApp();
-    toast(created?'Accesso test effettuato: simulazione licenza 4578 caricata.':'Accesso test effettuato: modifiche locali conservate.');
+    toast(created?'Accesso test effettuato: simulazione licenza 4578 caricata.':upgraded?'Profilo test aggiornato alla versione coerente più recente.':'Accesso test effettuato: modifiche locali conservate.');
   });
   function logout() { save(); localStorage.removeItem(SESSION_KEY); userEmail=''; state=null; $('.sidebar').classList.remove('open'); showAuth(); }
   $('#logoutBtn').addEventListener('click',logout);
@@ -440,8 +473,8 @@
     const picker = $('#dashboardPicker');
     const label=dashPeriod==='day'?'Giorno':dashPeriod==='month'?'Mese':'Anno';
     if (dashPeriod === 'day') { picker.type='date'; picker.min=''; picker.max=''; }
-    else if (dashPeriod === 'month') { picker.type='month'; picker.min=''; picker.max=currentMonth; }
-    else { picker.type='number'; picker.min='2000'; picker.max=currentYear; picker.step='1'; }
+    else if (dashPeriod === 'month') { picker.type='month'; picker.min=''; picker.max=''; }
+    else { picker.type='number'; picker.min='2000'; picker.max=''; picker.step='1'; }
     picker.value = dashValues[dashPeriod];
     $('#dashPickerLabelText').textContent=label;
     $('#dashboardPrev').setAttribute('aria-label',`${label} precedente`);
@@ -553,20 +586,28 @@
     const data=homeTransactionTotals('day',dateISO),holidays=holidaysForDate(dateISO),schedule=scheduleForDate(dateISO),shift=schedule.shift,date=parseDate(dateISO);
     const paidCount=data.expenses.filter(x=>expenseStatus(x.status)==='paid').length,plannedCount=data.expenses.filter(x=>expenseStatus(x.status)==='planned').length;
     const classes=['home-calendar-day'];
-    if(dateISO===today)classes.push('today'); if(date.getDay()===0||date.getDay()===6)classes.push('weekend'); if(holidays.length||schedule.weeklyRest||schedule.forceRest)classes.push('has-holiday');
+    const mandatory=holidays.filter(h=>h.locked),personal=holidays.filter(h=>!h.locked);
+    if(dateISO===today)classes.push('today');
+    if(date.getDay()===0||date.getDay()===6)classes.push('weekend');
+    if(holidays.length||schedule.weeklyRest||schedule.forceRest)classes.push('has-holiday');
+    if(schedule.weeklyRest)classes.push('has-weekly-rest');
+    if(mandatory.length)classes.push('has-mandatory-reduction');
+    if(personal.length)classes.push('has-personal-holiday');
+    if(schedule.exceptions.length)classes.push('has-exception');
     const amounts=[];
     if(homeIncludes('revenues')&&data.revenues.length)amounts.push(`<span class="home-day-amount revenue">+ ${money(data.revenue)}</span>`);
     if(homeIncludes('expenses')&&paidCount)amounts.push(`<span class="home-day-amount expense">− ${money(data.paid)}</span>`);
     if(homeIncludes('expenses')&&plannedCount)amounts.push(`<span class="home-day-amount planned">◷ ${money(data.planned)}</span>`);
     const events=[];
     if(schedule.weeklyRest)events.push('<span class="home-calendar-event rest">Riposo settimanale</span>');
-    holidays.filter(h=>h.locked).forEach(h=>events.push(`<span class="home-calendar-event reduction">${schedule.forceWork?'Riduzione derogata':'Riduzione obbligatoria'}</span>`));
-    holidays.filter(h=>!h.locked).forEach(h=>events.push(`<span class="home-calendar-event personal">${esc(h.name)}</span>`));
+    mandatory.forEach(h=>events.push(`<span class="home-calendar-event reduction">${schedule.forceWork?'Riduzione derogata':'Riduzione obbligatoria'}</span>`));
+    personal.forEach(h=>events.push(`<span class="home-calendar-event personal">${esc(h.name)}</span>`));
     schedule.exceptions.forEach(item=>events.push(`<span class="home-calendar-event exception">${esc(shiftExceptionShortLabel(item))}</span>`));
     if(shift)events.push(`<span class="home-calendar-event shift">${shift.turn?`T${shift.turn} · `:''}${esc(shift.name)}</span>`);
     const visibleEvents=events.slice(0,3),extra=events.length>3?`<span class="home-calendar-more">+${events.length-3} dettagli</span>`:'';
     const title=[dateLabel(dateISO),data.revenues.length?`Incassi ${money(data.revenue)}`:'',paidCount?`Spese pagate ${money(data.paid)}`:'',plannedCount?`Spese pianificate ${money(data.planned)}`:'',schedule.weeklyRest?.note||'',...holidays.map(h=>h.name),...schedule.exceptions.map(shiftExceptionLabel),shift?.name||''].filter(Boolean).join(' · ');
-    return `<button class="${classes.join(' ')}" type="button" data-home-date="${dateISO}" title="${esc(title)}"><span class="home-calendar-day-number">${day}</span><div class="home-day-amounts">${amounts.join('')}</div><div class="home-calendar-events">${visibleEvents.join('')}${extra}</div></button>`;
+    const flags=[schedule.weeklyRest?'<i class="rest" title="Riposo settimanale"></i>':'',mandatory.length?'<i class="reduction" title="Riduzione obbligatoria"></i>':'',personal.length?'<i class="personal" title="Ferie personali"></i>':'',schedule.exceptions.length?'<i class="exception" title="Eccezione manuale"></i>':''].join('');
+    return `<button class="${classes.join(' ')}" type="button" data-home-date="${dateISO}" title="${esc(title)}"><span class="home-calendar-day-heading"><span class="home-calendar-day-number">${day}</span><span class="home-calendar-flags" aria-hidden="true">${flags}</span></span><div class="home-day-amounts">${amounts.join('')}</div><div class="home-calendar-events">${visibleEvents.join('')}${extra}</div></button>`;
   }
   function renderHomeMonth() {
     const value=homePeriodValue(),[year,month]=value.split('-').map(Number),first=new Date(year,month-1,1,12),days=new Date(year,month,0,12).getDate(),offset=(first.getDay()+6)%7,cells=[];
@@ -584,6 +625,17 @@
     legend.push('<span><i class="rest"></i>Riposo settimanale</span><span><i class="reduction"></i>Riduzione obbligatoria</span><span><i class="personal"></i>Ferie personali</span><span><i class="exception"></i>Eccezione</span><span><i class="shift"></i>Turno previsto</span>');
     $('#homeMonthLegend').innerHTML=legend.join('');
   }
+  function homeCalendarSummary(year,monthIndex) {
+    const month=monthIndex+1,days=new Date(Number(year),month,0,12).getDate(),summary={rest:0,reduction:0,personal:0,exception:0};
+    for(let day=1;day<=days;day++) {
+      const dateISO=`${year}-${pad(month)}-${pad(day)}`,holidays=holidaysForDate(dateISO),schedule=scheduleForDate(dateISO);
+      if(schedule.weeklyRest)summary.rest+=1;
+      if(holidays.some(item=>item.locked))summary.reduction+=1;
+      if(holidays.some(item=>!item.locked))summary.personal+=1;
+      if(schedule.exceptions.length)summary.exception+=1;
+    }
+    return summary;
+  }
   function homeYearMonth(year,monthIndex,maxPrimary) {
     const value=`${year}-${pad(monthIndex+1)}`,data=homeTransactionTotals('month',value);
     const paid=data.expenses.filter(x=>expenseStatus(x.status)==='paid');
@@ -597,10 +649,11 @@
       details=`${paid.length} ${paid.length===1?'pagata':'pagate'}${planned.length?` · ${planned.length} ${planned.length===1?'pianificata':'pianificate'}`:''}`;
     } else {
       primary=data.net;
-      details=`${data.revenues.length} incassi · ${paid.length} spese`;
+      details=`${data.revenues.length} incassi · ${paid.length} spese${planned.length?` · ${planned.length} pianificate`:''}`;
     }
     const width=maxPrimary?Math.min(100,Math.abs(primary)/maxPrimary*100):0;
-    return `<button class="annual-month-card home-annual-month-card" type="button" data-home-month="${value}"><span>${monthNames[monthIndex]}</span><strong>${money(primary)}</strong><small>${details}</small><i aria-hidden="true"><b style="width:${width}%"></b></i></button>`;
+    const calendar=homeCalendarSummary(year,monthIndex),absence=[calendar.rest?`<em class="rest">${calendar.rest} riposi</em>`:'',calendar.reduction?`<em class="reduction">${calendar.reduction} riduzione</em>`:'',calendar.personal?`<em class="personal">${calendar.personal} ferie</em>`:'',calendar.exception?`<em class="exception">${calendar.exception} eccezioni</em>`:''].filter(Boolean).join('');
+    return `<button class="annual-month-card home-annual-month-card" type="button" data-home-month="${value}"><span>${monthNames[monthIndex]}</span><strong>${money(primary)}</strong><small>${details}</small>${absence?`<span class="annual-absence-summary">${absence}</span>`:''}<i aria-hidden="true"><b style="width:${width}%"></b></i></button>`;
   }
   function renderHomeYear() {
     const value=String(homePeriodValue()),data=homeTransactionTotals('year',value);
@@ -813,7 +866,7 @@
       inpsCalculation=calculateInps2026(taxableBase,f.months,s); inps=inpsCalculation.amount;
       const afterInps=Math.max(0,taxableBase-inps); tax=afterInps*effectiveTaxRate/100; reserve=inps+tax; net=totalIncome-d.expenseTotal-reserve;
       reserveCards=`<div><span>Contributi INPS stimati</span><strong>${money(inps)}</strong><small>${inpsCalculation.parameters.label} · ${pct(inpsCalculation.parameters.rate)}${inpsCalculation.reduction?' · riduzione 35%':''}</small></div><div><span>Imposta sostitutiva stimata</span><strong>${money(tax)}</strong><small>${pct(effectiveTaxRate)} · anno ${activityYear} di attività</small></div>`;
-      breakdown=`<div class="report-card"><span>Ricavi imponibili</span><strong>${money(d.taxableRevenue)}</strong><small>Tutti gli incassi eccetto “Altro”</small></div><div class="report-card"><span>Altri incassi</span><strong>${money(d.other)}</strong><small>Esclusi dalla base imponibile</small></div><div class="report-card"><span>Fee piattaforma</span><strong>− ${money(d.platformFees)}</strong><small>Uber 7% · FreeNow 10,4%</small></div><div class="report-card"><span>Seconda guida</span><strong>${money(secondDriver.taxableIncome)}</strong><small>${!s.secondDriver?'Non attiva':secondDriver.count?`${secondDriver.count} ${secondDriver.count===1?'mese assegnato':'mesi assegnati'} · incluso nella base`:f.type==='month'?'Mese non assegnato':'Nessun mese assegnato'}</small></div>`;
+      breakdown=`<div class="report-card"><span>Ricavi totali</span><strong>${money(d.taxableRevenue)}</strong><small>Carta, Contanti e piattaforme; esclusi gli incassi “Altro”</small></div><div class="report-card"><span>Altri ricavi</span><strong>${money(d.other)}</strong><small>Incassi “Altro” esclusi dalla base imponibile</small></div><div class="report-card"><span>Fee piattaforme</span><strong>− ${money(d.platformFees)}</strong><small>Uber 7% · FreeNow 10,4%</small></div><div class="report-card"><span>Seconda guida</span><strong>${money(secondDriver.taxableIncome)}</strong><small>${!s.secondDriver?'Non attiva':secondDriver.count?`${secondDriver.count} ${secondDriver.count===1?'mese assegnato':'mesi assegnati'} · incluso nella base`:f.type==='month'?'Mese non assegnato':'Nessun mese assegnato'}</small></div>`;
       const inpsFormula=inpsCalculation.belowMinimum?`contributo minimo ${money(inpsCalculation.parameters.minimumContribution)}`:`${money(inpsCalculation.parameters.minimumContribution)} + (reddito INPS − ${money(INPS_2026.minimumIncome)}) × ${pct(inpsCalculation.parameters.rate)}`;
       steps=`<div class="formula-step"><i>1</i><span>Incassi imponibili + seconda guida</span><strong>${money(grossBase)}</strong></div><div class="formula-step"><i>2</i><span>Reddito forfettario: ricavi × coefficiente ${pct(s.profitability)}</span><strong>${money(taxableBase)}</strong></div><div class="formula-step"><i>3</i><span>INPS 2026: ${inpsFormula}${inpsCalculation.reduction?' × 65%':''} · quota del periodo</span><strong>− ${money(inps)}</strong></div><div class="formula-step"><i>4</i><span>Base dopo deduzione INPS</span><strong>${money(afterInps)}</strong></div><div class="formula-step"><i>5</i><span>Imposta sostitutiva ${pct(effectiveTaxRate)} (anno ${activityYear})</span><strong>${money(tax)}</strong></div>`;
     } else {
