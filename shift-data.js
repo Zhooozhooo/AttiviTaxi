@@ -54,8 +54,36 @@
     ];
   }
 
-  function weeklyRestBand(license, type='ordinary') {
+  function weeklyRestRegime(weekStart) {
+    /* Il PDF alterna riduzioni del 33% (3 fasce) e del 25% (4 fasce).
+       Ogni cambio di percentuale riavvia la sequenza dalla prima fascia. */
+    const regimes = [
+      {start:'2026-01-10',end:'2026-04-18',bands:3},
+      {start:'2026-04-25',end:'2026-10-31',bands:4},
+      {start:'2026-11-07',end:'2026-11-21',bands:3},
+      {start:'2026-11-28',end:'2026-12-19',bands:4}
+    ];
+    const regime=regimes.find(item=>weekStart>=item.start&&weekStart<=item.end);
+    if(!regime) return null;
+    const weekOffset=Math.floor((dayNumber(weekStart)-dayNumber(regime.start))/7);
+    return {...regime,band:weekOffset%regime.bands};
+  }
+
+  function weeklyRestBand(license, type='ordinary', bands=3) {
     const n=Number.parseInt(license,10); if (!Number.isFinite(n) || n<=0) return null;
+    if(bands===4) {
+      if(type==='mu') {
+        if(n<=50) return 0;
+        if(n<=100) return 1;
+        if(n<=150) return 2;
+        if(n<=200) return 3;
+        return null;
+      }
+      if(n<=2162) return 0;
+      if(n<=4326) return 1;
+      if(n<=6488) return 2;
+      return 3;
+    }
     if(type==='mu') {
       if(n<=66) return 0;
       if(n<=134) return 1;
@@ -67,19 +95,23 @@
     return 2;
   }
 
-  /* La colonna "Licenze non in servizio" ruota ogni tre settimane:
-     sabato T1-T5, domenica tutti i turni, lunedi T6-T7. */
+  /* La colonna "Licenze non in servizio" ruota su tre o quattro settimane,
+     secondo la percentuale indicata dal PDF: sabato T1-T5, domenica tutti i
+     turni, lunedi T6-T7. */
   function weeklyRestForDate(dateISO, license, type='ordinary', mode='official', turnOverride=null, secondDriver=false) {
-    const band=weeklyRestBand(license,type);
-    if(band===null || dateISO<SCHEDULE_START || dateISO>SCHEDULE_END || isReductionPeriod(dateISO)) return null;
+    if(dateISO<SCHEDULE_START || dateISO>SCHEDULE_END || isReductionPeriod(dateISO)) return null;
     const weekStart=saturdayFor(dateISO);
     const weekIndex=Math.floor((dayNumber(weekStart)-dayNumber(SCHEDULE_START))/7);
-    if(weekIndex<0 || weekIndex>52 || weekIndex%3!==band) return null;
+    const regime=weeklyRestRegime(weekStart);
+    const band=regime?weeklyRestBand(license,type,regime.bands):null;
+    if(weekIndex<0 || weekIndex>52 || !regime || band===null || regime.band!==band) return null;
     const shift=getShift(dateISO,license,mode),turn=Number(turnOverride)||(shift?.turn||null),day=parse(dateISO).getDay();
     const lateTurn=!secondDriver&&(turn===6||turn===7);
     const isRest=day===0 || (lateTurn?day===1:day===6);
     if(!isRest) return null;
-    const bandLabels=type==='mu'?['MU 1-66','MU 67-134','MU 135-200']:['Licenze 1-2882','Licenze 2883-5766','Licenze 5767-fine numerazione'];
+    const bandLabels=regime.bands===4
+      ? (type==='mu'?['MU 1-50','MU 51-100','MU 101-150','MU 151-200']:['Licenze 1-2162','Licenze 2163-4326','Licenze 4327-6488','Licenze 6489-fine numerazione'])
+      : (type==='mu'?['MU 1-66','MU 67-134','MU 135-200']:['Licenze 1-2882','Licenze 2883-5766','Licenze 5767-fine numerazione']);
     return {
       key:`weekly-${weekStart}-${band}`,
       name:'Riposo Comunale',
@@ -91,5 +123,5 @@
     };
   }
 
-  window.TAXI_SHIFT_RULES={SCHEDULE_START,SCHEDULE_END,ROTATION,SHIFT_NAMES,WEEKDAY_HOURS,WEEKEND_HOURS,groupForLicense,getShift,mandatoryRestPeriods,weeklyRestBand,weeklyRestForDate,addDays,saturdayFor};
+  window.TAXI_SHIFT_RULES={SCHEDULE_START,SCHEDULE_END,ROTATION,SHIFT_NAMES,WEEKDAY_HOURS,WEEKEND_HOURS,groupForLicense,getShift,mandatoryRestPeriods,weeklyRestRegime,weeklyRestBand,weeklyRestForDate,addDays,saturdayFor};
 })();
