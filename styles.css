@@ -312,3 +312,76 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
   .shift-time-grid{grid-template-columns:1fr 1fr}
   .closure-check{grid-template-columns:30px minmax(0,1fr)}.closure-check>b{grid-column:2}
 }
+
+/* AttiviTaxi 6.0.1 - toolbar fluida, calendario senza bordi e alert correggibili */
+.home-toolbar-shell{overflow:hidden}
+.home-toolbar-shell .home-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);width:100%;min-width:0;gap:clamp(.3rem,1vw,.75rem);margin-bottom:0}
+.home-toolbar-shell .home-period-filter,.home-toolbar-shell .home-period-picker,.home-toolbar-shell .home-type-filter,.home-toolbar-shell .home-period-picker label,.home-toolbar-shell .period-tabs,.home-toolbar-shell .home-type-tabs{width:100%;min-width:0;max-width:100%}
+.home-toolbar-shell .period-tabs,.home-toolbar-shell .home-type-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.home-toolbar-shell .period-tab,.home-toolbar-shell .home-type-tab{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-inline:clamp(.08rem,.7vw,.65rem);font-size:clamp(.56rem,1vw,.72rem)}
+.home-picker-controls{width:100%;min-width:0;grid-template-columns:clamp(24px,3vw,34px) minmax(0,1fr) clamp(24px,3vw,34px);gap:clamp(.12rem,.5vw,.35rem)}
+.home-period-arrow{width:clamp(24px,3vw,34px);height:36px;padding:0}
+.home-period-picker .home-picker-controls input{width:100%;min-width:0;max-width:100%;padding-inline:clamp(.08rem,.5vw,.5rem);text-align:center}
+.home-calendar-scroll{padding:.35rem;background:#f7f9fb}
+.home-month-grid{gap:.35rem;background:transparent}
+.home-calendar-day,.home-calendar-day.today,.home-calendar-day.has-weekly-rest,.home-calendar-day.has-personal-holiday,.home-calendar-day.has-mandatory-reduction,.home-calendar-day.has-exception,.home-calendar-day.shift-closed,.home-calendar-day.today.shift-closed{border:0!important;outline:0!important;box-shadow:none!important;border-radius:10px}
+.closure-check.is-action{width:100%;font:inherit;color:inherit;text-align:left;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.closure-check.is-action:hover,.closure-check.is-action:focus-visible{transform:translateY(-1px);border-color:#8ccdb8;box-shadow:0 7px 18px rgba(21,33,58,.1);outline:2px solid rgba(22,162,120,.18);outline-offset:1px}
+.closure-check.is-action p::after{content:' · Tocca per correggere';color:var(--green-dark);font-weight:800}
+.closure-status.locked{background:#eef1f5;color:#596579}
+.modal-actions{flex-wrap:wrap}
+.modal-actions>span{flex:1 1 auto}
+.shift-status-action{margin-right:auto}
+@media(max-width:760px){
+  .home-toolbar-shell{width:calc(100% + 2rem);margin-left:-1rem;margin-right:-1rem;padding:.42rem .45rem .5rem;overflow:hidden}
+  .home-toolbar-shell .home-toolbar{grid-template-columns:minmax(0,.92fr) minmax(0,1.25fr) minmax(0,.92fr);gap:.28rem}
+  .home-toolbar-shell .period-tab,.home-toolbar-shell .home-type-tab{padding:.34rem 0;font-size:clamp(.48rem,2.15vw,.62rem);letter-spacing:-.035em}
+  .home-toolbar-shell legend,.home-toolbar-shell #dashPickerLabelText{font-size:.58rem}
+  .home-picker-controls{grid-template-columns:24px minmax(0,1fr) 24px;gap:.1rem}
+  .home-period-arrow{width:24px;height:34px;border-radius:8px;font-size:.76rem}
+  .home-period-picker .home-picker-controls input{height:34px;min-height:34px;padding:.2rem 0;font-size:16px!important}
+  .modal-actions{gap:.55rem}
+  .modal-actions>span{display:none}
+  .shift-status-action{order:0;flex:1 1 100%}
+  #cancelModal,.modal-actions button[type="submit"]{flex:1 1 calc(50% - .3rem)}
+}
+@media(max-width:360px){
+  .home-toolbar-shell .home-toolbar{gap:.2rem}
+  .home-toolbar-shell .period-tab,.home-toolbar-shell .home-type-tab{font-size:.47rem}
+  .home-picker-controls{grid-template-columns:21px minmax(0,1fr) 21px}
+  .home-period-arrow{width:21px}
+}
+
+/* Mesi chiusi: evidenza grigia leggibile in vista Mese e Anno */
+.home-calendar-day.closed-month{color:#263140!important}
+.home-calendar-day.closed-month.closed-tone-1{background:#f0f1f3!important}
+.home-calendar-day.closed-month.closed-tone-2{background:#e7e9ec!important}
+.home-calendar-day.closed-month.closed-tone-3{background:#dde0e4!important}
+.home-calendar-day.closed-month.closed-tone-4{background:#d3d7dc!important}
+.home-calendar-day.closed-month .home-calendar-day-number{color:#202a38}
+.home-calendar-day.closed-month .home-calendar-event{box-shadow:0 1px 2px rgba(21,33,58,.08)}
+.home-annual-month-card.closed-month{background:linear-gradient(145deg,#d9dde2,#eceef1)!important;color:#263140!important;box-shadow:none}
+.home-annual-month-card.closed-month>span:first-child{display:flex;align-items:center;justify-content:space-between;gap:.45rem;color:#3c4756}
+.home-annual-month-card.closed-month>small{color:#596473}
+.home-annual-month-card.closed-month>i{background:#c3c8cf}
+.home-annual-month-card.closed-month>i>b{background:#626d7b}
+.closed-month-badge{display:inline-flex;padding:.18rem .36rem;border-radius:999px;background:#606b79;color:#fff;font-size:.52rem;font-style:normal;font-weight:850;letter-spacing:.02em;text-transform:uppercase}
+
+/* Hardening layout: i tre controlli restano sempre sulla stessa riga */
+.home-toolbar-shell .home-toolbar{display:flex!important;flex-flow:row nowrap!important;align-items:flex-end!important}
+.home-toolbar-shell .home-period-filter,.home-toolbar-shell .home-type-filter{flex:1 1 0}
+.home-toolbar-shell .home-period-picker{flex:1.15 1 0}
+.home-toolbar-shell fieldset{min-inline-size:0}
+.home-picker-controls{display:flex!important;flex-flow:row nowrap;align-items:center}
+.home-picker-controls .home-period-arrow{flex:0 0 clamp(24px,3vw,34px)}
+.home-period-picker .home-picker-controls input{flex:1 1 0;min-width:0!important;width:0!important;max-width:100%!important;-webkit-appearance:none;appearance:none}
+@media(max-width:760px){
+  .home-toolbar-shell .home-period-filter,.home-toolbar-shell .home-type-filter{flex:.92 1 0}
+  .home-toolbar-shell .home-period-picker{flex:1.25 1 0}
+  .home-picker-controls .home-period-arrow{flex-basis:22px;width:22px}
+  .home-period-picker .home-picker-controls input{font-size:16px!important}
+}
+@media(max-width:360px){
+  .home-picker-controls .home-period-arrow{flex-basis:19px;width:19px}
+  .home-toolbar-shell .period-tab,.home-toolbar-shell .home-type-tab{font-size:.42rem;letter-spacing:-.05em;text-overflow:clip}
+}

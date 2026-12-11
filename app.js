@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '6.0.0';
+  const APP_VERSION = '6.0.1';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -469,7 +469,7 @@
     $$('.nav-item[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
     $('#pageKicker').textContent = viewInfo[view][0]; $('#pageTitle').textContent = viewInfo[view][1];
     window.scrollTo({top:0, behavior:'smooth'});
-    if (view === 'report') renderReport();
+    if (view === 'report') { selectOldestOpenMonth(); renderReport(); }
     $('.sidebar').classList.remove('open');
   }
   $$('.nav-item[data-view]').forEach(btn => btn.addEventListener('click', () => navigate(btn.dataset.view)));
@@ -637,10 +637,10 @@
     $('#homeDayTitle').textContent=`${homeTypeLabel()} · ${dateLabel(value)}`;
     $('#homeDayCount').textContent=`${rows.length} ${rows.length===1?'voce':'voci'} · ${homeTotalLabel(data)}`;
     const schedule=scheduleForDate(value),shift=schedule.shift,shiftRecord=shiftRecordForDate(value),holidays=holidaysForDate(value),automatic=holidays.filter(h=>h.locked),personal=holidays.filter(h=>!h.locked),calendarExceptions=schedule.exceptions.filter(item=>item.kind!=='reduction');
-    const missingActivity=value<today&&!data.revenues.length&&!schedule.weeklyRest&&!automatic.length&&!personal.length&&!calendarExceptions.length;
-    const hasAbsence=!!(schedule.weeklyRest||schedule.forceRest||automatic.length||personal.length||missingActivity);
+    const missingActivity=value<today&&!data.revenues.length&&!shift&&!schedule.weeklyRest&&!automatic.length&&!personal.length&&!calendarExceptions.length;
+    const hasAbsence=!!(schedule.weeklyRest||schedule.forceRest||automatic.length||personal.length);
     const context=[];
-    if(shift&&!hasAbsence) context.push(`<span class="home-context-chip ${shiftRecord?.closed?'shift-closed':'shift'}"><b>${shiftRecord?.closed?'Turno chiuso':'Turno'}</b>${esc(shift.turn?`T${shift.turn} · ${shift.name}`:shift.name)} · ${esc(shiftTimeLabel(shiftRecord,shift,value))}</span>`);
+    if(shift&&!hasAbsence) context.push(`<span class="home-context-chip ${shiftRecord?.closed?'shift-closed':'shift'}"><b>${shiftRecord?.closed?'Turno chiuso':shiftRecord?'Turno aperto':'Turno non specificato'}</b>${esc(shift.turn?`T${shift.turn} · ${shift.name}`:shift.name)} · ${esc(shiftTimeLabel(shiftRecord,shift,value))}</span>`);
     if(schedule.weeklyRest)context.push(`<span class="home-context-chip rest"><b>Riposo Comunale</b>${esc(schedule.weeklyRest.band)} · ${esc(schedule.weeklyRest.note)}</span>`);
     automatic.forEach(h=>context.push(`<span class="home-context-chip ${h.modified?'modified':'reduction'}"><b>${h.modified?'Ferie comunale sostitutiva':'Ferie Comunale'}</b>${esc(h.name)}</span>`));
     personal.forEach(h=>context.push(`<span class="home-context-chip personal"><b>${h.type==='permission'?'Permesso':'Ferie personali'}</b>${esc(h.name)}</span>`));
@@ -662,30 +662,31 @@
     const mandatory=holidays.filter(h=>h.locked),personal=holidays.filter(h=>!h.locked);
     if(dateISO===today)classes.push('today');
     if(date.getDay()===0||date.getDay()===6)classes.push('weekend');
+    if(isMonthClosed(dateISO))classes.push('closed-month',`closed-tone-${((day-1)%4)+1}`);
     if(holidays.length||schedule.weeklyRest||schedule.forceRest)classes.push('has-holiday');
     if(schedule.weeklyRest)classes.push('has-weekly-rest');
     if(mandatory.some(h=>!h.modified))classes.push('has-mandatory-reduction');
     if(personal.length)classes.push('has-personal-holiday');
     if(shiftRecord?.closed)classes.push('shift-closed');
-    const calendarExceptions=schedule.exceptions.filter(item=>item.kind!=='reduction');
-    if(calendarExceptions.length)classes.push('has-exception');
+    const calendarExceptions=schedule.exceptions.filter(item=>item.kind!=='reduction'),nonShiftExceptions=calendarExceptions.filter(item=>item.kind!=='shift');
+    if(nonShiftExceptions.length)classes.push('has-exception');
     const amounts=[];
     if(homeIncludes('revenues')&&data.revenues.length)amounts.push(`<span class="home-day-amount revenue">+ ${money(data.revenue)}</span>`);
     if(homeIncludes('expenses')&&paidCount)amounts.push(`<span class="home-day-amount expense">− ${money(data.paid)}</span>`);
     if(homeIncludes('expenses')&&plannedCount)amounts.push(`<span class="home-day-amount planned">◷ ${money(data.planned)}</span>`);
     const events=[],shiftChange=schedule.exceptions.find(item=>item.kind==='shift'&&dateInRange(dateISO,item.start,item.end)),workChange=schedule.exceptions.find(item=>item.kind==='work'&&dateInRange(dateISO,item.start,item.end)),restChange=schedule.exceptions.find(item=>item.kind==='rest'&&dateInRange(dateISO,item.start,item.end));
-    const missingActivity=dateISO<today&&!data.revenues.length&&!schedule.weeklyRest&&!mandatory.length&&!personal.length&&!workChange&&!restChange;
-    const hasAbsence=!!(schedule.weeklyRest||schedule.forceRest||mandatory.length||personal.length||restChange||missingActivity);
+    const missingActivity=dateISO<today&&!data.revenues.length&&!shift&&!schedule.weeklyRest&&!mandatory.length&&!personal.length&&!workChange&&!restChange;
+    const hasAbsence=!!(schedule.weeklyRest||schedule.forceRest||mandatory.length||personal.length||restChange);
     if(workChange)events.push(calendarEventMarkup('Lavoro autorizzato durante il riposo','modified','work',dateISO,{id:workChange.id}));
     else if(schedule.weeklyRest)events.push(calendarEventMarkup('Riposo Comunale','rest','work',dateISO));
     mandatory.forEach(h=>events.push(calendarEventMarkup(h.modified?'Ferie comunale sostitutiva':'Ferie Comunale',h.modified?'modified':'reduction','reduction',dateISO,h.modified?{id:h.exceptionId}:{holidayId:h.id})));
     personal.forEach(h=>events.push(`<span class="home-calendar-event ${h.type==='permission'?'permission':'personal'}">${esc(h.name)}</span>`));
     if(restChange)events.push(calendarEventMarkup(absenceClassificationLabel(restChange),'modified','rest',dateISO,{id:restChange.id}));
     else if(missingActivity)events.push(calendarEventMarkup('Nessuna attività registrata','missing-activity','rest',dateISO));
-    if(shift&&!hasAbsence){const shiftLabel=`${shiftRecord?.closed?'✓ Chiuso · ':''}${shift.turn?`T${shift.turn} · `:''}${shift.name} · ${shiftTimeLabel(shiftRecord,shift,dateISO)}`;events.push(calendarEventMarkup(shiftLabel,shiftRecord?.closed?'shift-closed':shiftChange?'modified':'shift','shift',dateISO,shiftChange?{id:shiftChange.id}:{}));}
+    if(shift&&!hasAbsence){const shiftLabel=`${shiftRecord?.closed?'✓ Chiuso':shiftRecord?'Aperto':'Turno'} · ${shift.turn?`T${shift.turn} · `:''}${shift.name} · ${shiftTimeLabel(shiftRecord,shift,dateISO)}`;events.push(calendarEventMarkup(shiftLabel,shiftRecord?.closed?'shift-closed':'shift','shift',dateISO,shiftChange?{id:shiftChange.id}:{}));}
     const visibleEvents=events.slice(0,5),extra=events.length>5?`<span class="home-calendar-more">+${events.length-5} dettagli</span>`:'';
-    const title=[dateLabel(dateISO),data.revenues.length?`Incassi ${money(data.revenue)}`:'',paidCount?`Spese pagate ${money(data.paid)}`:'',plannedCount?`Spese pianificate ${money(data.planned)}`:'',schedule.weeklyRest?.note||'',...holidays.map(h=>h.name),...calendarExceptions.map(shiftExceptionLabel),!hasAbsence?(shift?.name||''):''].filter(Boolean).join(' · ');
-    const flags=[schedule.weeklyRest?'<i class="rest" title="Riposo Comunale"></i>':'',mandatory.some(h=>!h.modified)?'<i class="reduction" title="Ferie Comunale"></i>':'',personal.length?'<i class="personal" title="Ferie o permesso personale"></i>':'',shiftRecord?.closed?'<i class="shift-closed" title="Turno chiuso"></i>':'',calendarExceptions.length?'<i class="modified" title="Elemento modificato"></i>':''].join('');
+    const title=[dateLabel(dateISO),data.revenues.length?`Incassi ${money(data.revenue)}`:'',paidCount?`Spese pagate ${money(data.paid)}`:'',plannedCount?`Spese pianificate ${money(data.planned)}`:'',schedule.weeklyRest?.note||'',...holidays.map(h=>h.name),...nonShiftExceptions.map(shiftExceptionLabel),!hasAbsence?(shift?.name||''):''].filter(Boolean).join(' · ');
+    const flags=[schedule.weeklyRest?'<i class="rest" title="Riposo Comunale"></i>':'',mandatory.some(h=>!h.modified)?'<i class="reduction" title="Ferie Comunale"></i>':'',personal.length?'<i class="personal" title="Ferie o permesso personale"></i>':'',shiftRecord?.closed?'<i class="shift-closed" title="Turno chiuso"></i>':'',nonShiftExceptions.length?'<i class="modified" title="Eccezione calendario"></i>':''].join('');
     return `<div class="${classes.join(' ')}" data-home-date="${dateISO}" title="${esc(title)}"><span class="home-calendar-day-heading"><span class="home-calendar-day-number">${day}</span><span class="home-calendar-flags" aria-hidden="true">${flags}</span></span><div class="home-day-amounts">${amounts.join('')}</div><div class="home-calendar-events">${visibleEvents.join('')}${extra}</div></div>`;
   }
   function renderHomeMonth() {
@@ -711,8 +712,8 @@
       if(schedule.weeklyRest)summary.rest+=1;
       if(holidays.some(item=>item.locked))summary.reduction+=1;
       if(holidays.some(item=>!item.locked))summary.personal+=1;
-       if(schedule.exceptions.some(item=>item.kind!=='reduction'))summary.exception+=1;
-       if(dateISO<today&&!state.revenues.some(item=>item.date===dateISO)&&!schedule.weeklyRest&&!holidays.length&&!schedule.exceptions.some(item=>item.kind!=='reduction'))summary.additional+=1;
+       if(schedule.exceptions.some(item=>item.kind!=='reduction'&&item.kind!=='shift'))summary.exception+=1;
+       if(schedule.exceptions.some(item=>item.kind==='rest'&&item.absenceType==='additionalRest'&&dateInRange(dateISO,item.start,item.end)))summary.additional+=1;
     }
     return summary;
   }
@@ -733,7 +734,8 @@
     }
     const width=maxPrimary?Math.min(100,Math.abs(primary)/maxPrimary*100):0;
     const calendar=homeCalendarSummary(year,monthIndex),absence=[calendar.rest?`<em class="rest">${calendar.rest} riposi comunali</em>`:'',calendar.additional?`<em class="additional-rest">${calendar.additional} giornate non classificate</em>`:'',calendar.reduction?`<em class="reduction">${calendar.reduction} ferie comunali</em>`:'',calendar.personal?`<em class="personal">${calendar.personal} ferie/permessi</em>`:'',calendar.exception?`<em class="exception">${calendar.exception} modifiche</em>`:''].filter(Boolean).join('');
-    return `<button class="annual-month-card home-annual-month-card" type="button" data-home-month="${value}"><span>${monthNames[monthIndex]}</span><strong>${money(primary)}</strong><small>${details}</small>${absence?`<span class="annual-absence-summary">${absence}</span>`:''}<i aria-hidden="true"><b style="width:${width}%"></b></i></button>`;
+    const closed=isMonthClosed(`${value}-01`);
+    return `<button class="annual-month-card home-annual-month-card${closed?' closed-month':''}" type="button" data-home-month="${value}"${closed?' title="Mese chiuso"':''}><span>${monthNames[monthIndex]}${closed?'<em class="closed-month-badge">Chiuso</em>':''}</span><strong>${money(primary)}</strong><small>${details}</small>${absence?`<span class="annual-absence-summary">${absence}</span>`:''}<i aria-hidden="true"><b style="width:${width}%"></b></i></button>`;
   }
   function renderHomeYear() {
     const value=String(homePeriodValue()),data=homeTransactionTotals('year',value);
@@ -942,6 +944,29 @@
     for(let y=Number(currentYear)-3;y<=Number(currentYear);y++) years.add(String(y));
     const current=$('#reportYear').value||currentYear;
     $('#reportYear').innerHTML=[...years].sort((a,b)=>b-a).map(y=>`<option ${y===current?'selected':''}>${y}</option>`).join('');
+    selectOldestOpenMonth();
+  }
+  function previousMonthKey() {
+    const date=parseDate(`${currentMonth}-01`);date.setMonth(date.getMonth()-1);return localISO(date).slice(0,7);
+  }
+  function oldestOpenMonth() {
+    const dates=[...state.revenues.map(item=>item.date),...state.expenses.map(item=>item.date),...state.holidays.map(item=>item.start),...state.shiftExceptions.map(item=>item.start)].filter(value=>/^\d{4}-\d{2}-\d{2}$/.test(String(value||''))).sort();
+    if(!dates.length)return null;
+    let cursor=parseDate(`${dates[0].slice(0,7)}-01`),last=parseDate(`${previousMonthKey()}-01`);
+    while(cursor<=last) {
+      const month=localISO(cursor).slice(0,7);
+      if(!state.monthClosures?.[month]?.closed)return month;
+      cursor.setMonth(cursor.getMonth()+1,1);
+    }
+    return null;
+  }
+  function selectOldestOpenMonth({force=false}={}) {
+    const month=oldestOpenMonth(),monthSelect=$('#reportMonth'),yearSelect=$('#reportYear');
+    if(!month||(!force&&monthSelect.value!=='all'))return false;
+    const [year,number]=month.split('-');
+    if([...yearSelect.options].some(option=>option.value===year))yearSelect.value=year;
+    monthSelect.value=number;
+    return true;
   }
   function monthClosureChecks(month) {
     const [year,monthNumber]=month.split('-').map(Number),days=new Date(year,monthNumber,0,12).getDate(),lastDay=`${month}-${pad(days)}`;
@@ -964,12 +989,12 @@
     const expensesDuringAbsence=expenses.filter(item=>coherenceReasonsForDate(item.date).length);
     const revenuesDuringAbsence=revenues.filter(item=>coherenceReasonsForDate(item.date).length);
     const checks=[
-      {key:'unclosed',label:'Turni non chiusi',count:unclosed.length,severity:'blocking',detail:unclosed.length?`Da chiudere: ${unclosed.slice(0,5).map(dateLabel).join(', ')}${unclosed.length>5?'…':''}`:`${expected.length} turni previsti controllati.`},
-      {key:'planned',label:'Spese non confermate',count:planned.length,severity:'blocking',detail:planned.length?'Conferma come pagate o annullate le spese pianificate del mese.':'Nessuna spesa pianificata in sospeso.'},
-      {key:'revenueAbsence',label:'Incassi durante ferie o riposi',count:revenuesDuringAbsence.length,severity:'blocking',detail:revenuesDuringAbsence.length?'Correggi gli incassi incompatibili prima della chiusura.':'Nessun incasso incompatibile.'},
-      {key:'expenseAbsence',label:'Spese durante ferie o riposi',count:expensesDuringAbsence.length,severity:'warning',detail:expensesDuringAbsence.length?'Verifica che le spese siano pertinenti e correttamente datate.':'Nessuna spesa anomala per data.'},
-      {key:'duration',label:'Limite ore seconda guida',count:durationViolations.length,severity:'blocking',detail:durationViolations.length?'Uno o più turni superano il limite configurato.':'Durate dei turni coerenti con i parametri.'},
-      {key:'unclassified',label:'Giornate senza attività da classificare',count:unclassified.length,severity:'warning',detail:unclassified.length?'Classifica le giornate come Riposo Aggiuntivo, Malattia, Guasto o Altro.':'Nessuna giornata non classificata.'}
+      {key:'unclosed',label:'Turni non chiusi',count:unclosed.length,severity:'blocking',detail:unclosed.length?`Da chiudere: ${unclosed.slice(0,5).map(dateLabel).join(', ')}${unclosed.length>5?'…':''}`:`${expected.length} turni previsti controllati.`,targets:unclosed.map(date=>({type:'shift',date}))},
+      {key:'planned',label:'Spese non confermate',count:planned.length,severity:'blocking',detail:planned.length?'Conferma come pagate o annullate le spese pianificate del mese.':'Nessuna spesa pianificata in sospeso.',targets:planned.map(item=>({type:'expense',id:item.id,date:item.date}))},
+      {key:'revenueAbsence',label:'Incassi durante ferie o riposi',count:revenuesDuringAbsence.length,severity:'blocking',detail:revenuesDuringAbsence.length?'Correggi gli incassi incompatibili prima della chiusura.':'Nessun incasso incompatibile.',targets:revenuesDuringAbsence.map(item=>({type:'revenue',id:item.id,date:item.date}))},
+      {key:'expenseAbsence',label:'Spese durante ferie o riposi',count:expensesDuringAbsence.length,severity:'warning',detail:expensesDuringAbsence.length?'Verifica che le spese siano pertinenti e correttamente datate.':'Nessuna spesa anomala per data.',targets:expensesDuringAbsence.map(item=>({type:'expense',id:item.id,date:item.date}))},
+      {key:'duration',label:'Limite ore seconda guida',count:durationViolations.length,severity:'blocking',detail:durationViolations.length?'Uno o più turni superano il limite configurato.':'Durate dei turni coerenti con i parametri.',targets:durationViolations.map(date=>({type:'shift',date}))},
+      {key:'unclassified',label:'Giornate senza attività da classificare',count:unclassified.length,severity:'warning',detail:unclassified.length?'Classifica le giornate come Riposo Aggiuntivo, Malattia, Guasto o Altro.':'Nessuna giornata non classificata.',targets:unclassified.map(date=>({type:'rest',date}))}
     ];
     return {month,checks,blocking:checks.filter(item=>item.severity==='blocking'&&item.count>0),warnings:checks.filter(item=>item.severity==='warning'&&item.count>0)};
   }
@@ -981,12 +1006,23 @@
       button.classList.add('hidden');return;
     }
     const month=filter.value,closure=state.monthClosures?.[month],result=monthClosureChecks(month),closed=!!closure?.closed;
-    status.className=`closure-status ${closed?'closed':result.blocking.length?'blocked':'ready'}`;
-    status.textContent=closed?'Mese chiuso':result.blocking.length?`${result.blocking.reduce((sum,item)=>sum+item.count,0)} blocchi`:'Pronto per la chiusura';
-    content.innerHTML=`<div class="closure-check-list">${result.checks.map(item=>`<div class="closure-check ${item.count?item.severity:''}"><i>${item.count?'!':'✓'}</i><div><strong>${esc(item.label)}</strong><p>${esc(item.detail)}</p></div><b>${item.count}</b></div>`).join('')}</div>${closed?`<p class="muted">Chiuso il ${new Date(closure.closedAt).toLocaleString('it-IT')}. I movimenti e il calendario del mese sono bloccati finché non viene riaperto.</p>`:''}`;
-    button.classList.remove('hidden');button.disabled=!closed&&result.blocking.length>0;
-    button.textContent=closed?'Riapri mese':'Chiudi mese';button.classList.toggle('danger-action',closed);
+    const current=month===currentMonth,future=month>currentMonth,locked=!closed&&(current||future);
+    status.className=`closure-status ${closed?'closed':locked?'locked':result.blocking.length?'blocked':'ready'}`;
+    status.textContent=closed?'Mese chiuso':current?'Mese in corso':future?'Mese futuro':result.blocking.length?`${result.blocking.reduce((sum,item)=>sum+item.count,0)} blocchi`:'Pronto per la chiusura';
+    content.innerHTML=`${locked?`<div class="month-closure-empty">${current?'Il mese attuale non può essere chiuso. Sarà disponibile dal primo giorno del mese successivo.':'I mesi futuri non possono essere chiusi.'}</div>`:''}<div class="closure-check-list">${result.checks.map(item=>{const actionable=item.count&&item.targets?.length,tag=actionable?'button':'div',attrs=actionable?` type="button" data-closure-action="${item.key}" aria-label="Correggi ${esc(item.label)}"`:'';return `<${tag} class="closure-check ${item.count?item.severity:''}${actionable?' is-action':''}"${attrs}><i>${item.count?'!':'✓'}</i><div><strong>${esc(item.label)}</strong><p>${esc(item.detail)}</p></div><b>${item.count}</b></${tag}>`;}).join('')}</div>${closed?`<p class="muted">Chiuso il ${new Date(closure.closedAt).toLocaleString('it-IT')}. I movimenti e il calendario del mese sono bloccati finché non viene riaperto.</p>`:''}`;
+    button.classList.remove('hidden');button.disabled=!closed&&(locked||result.blocking.length>0);
+    button.textContent=closed?'Riapri mese':current?'Mese in corso':future?'Mese futuro':'Chiudi mese';button.classList.toggle('danger-action',closed);
     button.dataset.month=month;button.dataset.closed=String(closed);
+  }
+  function openClosureCorrection(key) {
+    const month=$('#closeMonthBtn').dataset.month;if(!month)return;
+    const check=monthClosureChecks(month).checks.find(item=>item.key===key),target=check?.targets?.[0];if(!target)return;
+    if(target.date)selectHomeDate(target.date);
+    navigate('dashboard');
+    if(target.type==='shift') {
+      const record=shiftRecordForDate(target.date);openCalendarEdit('shift',target.date,{id:record?.id||''});
+    } else if(target.type==='rest') openCalendarEdit('rest',target.date);
+    else openEntry(target.type,target.id);
   }
   function renderReport() {
     const f=reportFilter(), d=totals(f.type,f.value), s=state.settings;
@@ -1034,7 +1070,7 @@
     const absences=holidaysForDate(iso),mandatory=absences.find(x=>x.locked),personal=absences.find(x=>!x.locked),schedule=scheduleForDate(iso);
     let note='';
     const manualAbsence=schedule.exceptions.find(item=>item.kind==='rest'&&dateInRange(iso,item.start,item.end));
-    if(!revenues.length&&iso<today) note=mandatory?(mandatory.modified?'Ferie comunale sostitutiva':'Ferie Comunale'):personal?(personal.type==='permission'?'Permesso':'Ferie'):schedule.weeklyRest?'Riposo Comunale':manualAbsence?absenceClassificationLabel(manualAbsence):'Nessuna attività registrata';
+    if(!revenues.length&&iso<today) note=mandatory?(mandatory.modified?'Ferie comunale sostitutiva':'Ferie Comunale'):personal?(personal.type==='permission'?'Permesso':'Ferie'):schedule.weeklyRest?'Riposo Comunale':manualAbsence?absenceClassificationLabel(manualAbsence):schedule.shift?`Turno previsto · ${schedule.shift.turn?`T${schedule.shift.turn} · `:''}${schedule.shift.name}`:'Nessuna attività registrata';
     return {iso,total,note,hasValue:revenues.length>0||iso<today};
   }
   function registerPageMarkup(year,month,pageNumber) {
@@ -1058,6 +1094,7 @@
   }
   $('#reportYear').addEventListener('change',renderReport); $('#reportMonth').addEventListener('change',renderReport);
   $('#exportTurnoverRegister').addEventListener('click',exportTurnoverRegister);
+  $('#monthClosureContent').addEventListener('click',event=>{const action=event.target.closest('[data-closure-action]');if(action)openClosureCorrection(action.dataset.closureAction);});
   $('#closeMonthBtn').addEventListener('click',()=>{
     const button=$('#closeMonthBtn'),month=button.dataset.month;if(!month)return;
     state.monthClosures=state.monthClosures||{};
@@ -1066,10 +1103,11 @@
       state.monthClosures[month]={closed:false,reopenedAt:new Date().toISOString()};
       save();renderAll();toast('Mese riaperto.');return;
     }
+    if(month>=currentMonth)return toast(month===currentMonth?'Il mese attuale non può essere chiuso.':'Un mese futuro non può essere chiuso.');
     const result=monthClosureChecks(month);if(result.blocking.length)return toast('Risolvi prima tutti gli alert bloccanti.');
     if(!confirm(`Chiudere ${monthLabel(month)}? Movimenti e calendario non saranno più modificabili finché il mese non verrà riaperto.`))return;
     state.monthClosures[month]={closed:true,closedAt:new Date().toISOString(),warnings:result.warnings.map(item=>({key:item.key,count:item.count}))};
-    save();renderAll();toast('Mese chiuso con successo.');
+    save();selectOldestOpenMonth({force:true});renderAll();toast('Mese chiuso. È stato selezionato il mese aperto più vecchio.');
   });
 
   function shiftPdfDb() {
@@ -1249,16 +1287,23 @@
     let fields='';
     if(mode==='shift') {
       const planned=shiftForDate(dateISO),times=defaultShiftTimes(dateISO,planned),start=item.startTime||times.start,end=item.endTime||times.end,closed=!!item.closed;
-      fields=`${hidden}<input name="closed" type="hidden" value="${closed?'1':'0'}"><div class="calendar-edit-summary full"><strong>${dateLabel(dateISO)}</strong><span>Conferma il turno, registra l'orario effettivo e chiudilo al termine dell'attività.</span></div><label class="full">Turno<select name="shift" required>${revenueShiftOptions.map(value=>`<option value="${esc(value)}" ${item.shift===value?'selected':''}>${esc(value)}</option>`).join('')}</select></label><div class="shift-time-grid full"><label>Ora di inizio<input name="startTime" type="time" required value="${esc(start)}"></label><label>Ora di fine<input name="endTime" type="time" required value="${esc(end)}"></label></div>${times.limited?`<small class="shift-limit-hint full">Seconda guida: massimo ${times.limitHours.toLocaleString('it-IT')} ore in questa giornata, secondo i parametri configurati.</small>`:''}<label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label><div class="shift-close-panel full"><strong>${closed?'Turno già chiuso':'Chiusura turno'}</strong><span class="muted">I turni chiusi vengono evidenziati in verde scuro e controllati nella chiusura mensile.</span><button class="${closed?'secondary':'primary'} close-shift-btn" id="closeShiftAction" type="button">${closed?'Riapri turno':'✓ Chiudi turno'}</button></div>`;
+      const status=item.id?(closed?'Chiuso':'Aperto'):'Non specificato';
+      fields=`${hidden}<input name="closed" type="hidden" value="${closed?'1':'0'}"><div class="calendar-edit-summary full"><strong>${dateLabel(dateISO)} · Stato: ${status}</strong><span>Salva per aprire il turno. Usa il comando in basso a sinistra per chiuderlo o riaprirlo.</span></div><label class="full">Turno<select name="shift" required>${revenueShiftOptions.map(value=>`<option value="${esc(value)}" ${item.shift===value?'selected':''}>${esc(value)}</option>`).join('')}</select></label><div class="shift-time-grid full"><label>Ora di inizio<input name="startTime" type="time" required value="${esc(start)}"></label><label>Ora di fine<input name="endTime" type="time" required value="${esc(end)}"></label></div>${times.limited?`<small class="shift-limit-hint full">Seconda guida: massimo ${times.limitHours.toLocaleString('it-IT')} ore in questa giornata, secondo i parametri configurati.</small>`:''}<label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label><div class="shift-close-panel full"><strong>Stati del turno: non specificato, aperto o chiuso</strong><span class="muted">Il turno non viene mai eliminato: resta previsto dalla turnazione ufficiale anche prima dell'apertura.</span></div>`;
     }
     else if(mode==='work') fields=`${hidden}<div class="calendar-edit-summary full"><strong>Lavoro autorizzato durante il riposo</strong><span>${dateLabel(item.start)}${item.end!==item.start?` → ${dateLabel(item.end)}`:''}. Salvando, il Riposo Comunale sarà derogato e mostrato in fuxia.</span></div><label class="full">Nota / autorizzazione<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Es. autorizzazione comunale"></label>`;
     else if(mode==='reduction') fields=`${hidden}<div class="calendar-edit-summary full"><strong>Ferie Comunale originaria</strong><span>${dateLabel(item.start)} → ${dateLabel(item.end)}. La modifica si applica in blocco all'intero periodo.</span></div><label>Nuovo periodo dal<input name="replacementStart" type="date" required value="${esc(item.replacementStart||item.start)}"></label><label>Nuovo periodo al<input name="replacementEnd" type="date" required value="${esc(item.replacementEnd||item.end)}"></label><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
     else fields=`${hidden}<div class="calendar-edit-summary full"><strong>Classifica la giornata</strong><span>${dateLabel(item.start)}${item.end!==item.start?` → ${dateLabel(item.end)}`:''}. L'assenza di incassi non viene più interpretata automaticamente come riposo.</span></div><label class="full calendar-edit-classification">Stato della giornata<select name="absenceType"><option value="additionalRest" ${item.absenceType==='additionalRest'?'selected':''}>Riposo Aggiuntivo</option><option value="sick" ${item.absenceType==='sick'?'selected':''}>Malattia</option><option value="breakdown" ${item.absenceType==='breakdown'?'selected':''}>Guasto</option><option value="other" ${item.absenceType==='other'?'selected':''}>Altro</option></select></label><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
     $('#entryType').value='exception';$('#entryId').value=item.id||'';$('#entryFields').innerHTML=fields;
     $('#modalKicker').textContent='CALENDARIO';
-    $('#modalTitle').textContent=mode==='shift'?'Orario e chiusura turno':mode==='work'?'Lavoro autorizzato durante il riposo':mode==='reduction'?'Ferie comunale sostitutiva':'Classifica giornata';
-    $('#deleteEntry').classList.toggle('hidden',!item.id);$('#entryDialog').showModal();
-    const closeAction=$('#closeShiftAction');if(closeAction)closeAction.addEventListener('click',()=>{const closedField=$('#entryFields [name="closed"]');closedField.value=item.closed?'0':'1';$('#entryForm').requestSubmit();});
+    $('#modalTitle').textContent=mode==='shift'?'Scheda turno':mode==='work'?'Lavoro autorizzato durante il riposo':mode==='reduction'?'Ferie comunale sostitutiva':'Classifica giornata';
+    $('#deleteEntry').classList.toggle('hidden',mode==='shift'||!item.id);
+    const statusAction=$('#shiftStatusAction');statusAction.classList.toggle('hidden',mode!=='shift');
+    if(mode==='shift') {
+      statusAction.textContent=item.closed?'Riapri turno':'✓ Chiudi turno';
+      statusAction.classList.toggle('primary',!item.closed);statusAction.classList.toggle('secondary',!!item.closed);
+      statusAction.onclick=()=>{const closedField=$('#entryFields [name="closed"]');closedField.value=item.closed?'0':'1';$('#entryForm').requestSubmit();};
+    } else statusAction.onclick=null;
+    $('#entryDialog').showModal();
   }
   function openEntry(type,id='') {
     const list=type==='revenue'?state.revenues:type==='expense'?state.expenses:type==='holiday'?state.holidays:state.shiftExceptions;
@@ -1269,7 +1314,7 @@
     const names={revenue:'incasso',expense:'spesa',holiday:'periodo di ferie',exception:'eccezione'};
     const newLabels={revenue:'Nuovo incasso',expense:'Nuova spesa',holiday:'Nuovo periodo di ferie',exception:'Nuova eccezione'};
     $('#modalTitle').textContent=id?`Modifica ${names[type]}`:newLabels[type];
-    $('#deleteEntry').classList.toggle('hidden',!id); $('#entryDialog').showModal();
+    $('#deleteEntry').classList.toggle('hidden',!id); $('#shiftStatusAction').classList.add('hidden'); $('#shiftStatusAction').onclick=null; $('#entryDialog').showModal();
     if(type==='revenue') {
       const dateField=$('#entryFields [name="date"]'), shiftField=$('#entryFields [name="shift"]'), methodField=$('#entryFields [name="method"]'), amountField=$('#entryFields [name="amount"]');
       let autoShift=id?'':suggestedRevenueShift(dateField.value);
@@ -1341,6 +1386,7 @@
   });
   $('#deleteEntry').addEventListener('click',()=>{
     const type=$('#entryType').value,id=$('#entryId').value,key=type==='revenue'?'revenues':type==='expense'?'expenses':type==='holiday'?'holidays':'shiftExceptions',item=state[key].find(x=>x.id===id);
+    if(type==='exception'&&item?.kind==='shift')return toast('I turni non si eliminano: puoi lasciarli aperti, chiuderli o riaprirli.');
     if(item&&periodTouchesClosedMonth(item.date||item.start,item.date||item.end||item.start))return toast('Il mese è chiuso. Riaprilo dal Consuntivo prima di eliminare elementi.');
     if(!confirm('Eliminare definitivamente questo elemento?'))return;
     state[key]=state[key].filter(x=>x.id!==id); save(); renderAll(); $('#entryDialog').close(); toast('Elemento eliminato.');
