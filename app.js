@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '6.0.2';
+  const APP_VERSION = '6.0.3';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -283,7 +283,10 @@
   function monthKeyForDate(dateISO) { return String(dateISO||'').slice(0,7); }
   function isMonthClosed(dateISO) { return !!state?.monthClosures?.[monthKeyForDate(dateISO)]?.closed; }
   function closureTargetsForDate(dateISO) {
-    return closureCalendarFocus?.targets?.filter(target=>target.date===dateISO)||[];
+    const month=monthKeyForDate(dateISO);
+    if(!month||state?.monthClosures?.[month]?.closed)return [];
+    const result=monthClosureChecks(month),focusKey=closureCalendarFocus?.month===month?closureCalendarFocus.key:'';
+    return result.checks.flatMap(check=>(check.targets||[]).map(target=>({...target,coherenceKey:check.key,focused:check.key===focusKey}))).filter(target=>target.date===dateISO);
   }
   function periodTouchesClosedMonth(start,end=start) {
     if(!start)return false;
@@ -643,10 +646,10 @@
     const schedule=scheduleForDate(value),shift=schedule.shift,shiftRecord=shiftRecordForDate(value),holidays=holidaysForDate(value),automatic=holidays.filter(h=>h.locked),personal=holidays.filter(h=>!h.locked),calendarExceptions=schedule.exceptions.filter(item=>item.kind!=='reduction');
     const missingActivity=value<today&&!data.revenues.length&&!shift&&!schedule.weeklyRest&&!automatic.length&&!personal.length&&!calendarExceptions.length;
     const hasAbsence=!!(schedule.weeklyRest||schedule.forceRest||automatic.length||personal.length);
-    const notWorked=value<today&&!data.revenues.length&&!!shift&&!hasAbsence;
+    const scheduledWithoutRevenue=value<today&&!data.revenues.length&&!!shift&&!hasAbsence;
     const context=[];
-    if(notWorked) context.push(`<button class="home-context-chip not-worked context-edit" type="button" data-calendar-edit="rest" data-date="${value}"><b>Non lavorato</b><span>Classifica come Riposo Aggiuntivo, Malattia, Guasto o Altro</span><i aria-hidden="true">✎</i></button>`);
-    else if(shift&&!hasAbsence) context.push(`<span class="home-context-chip ${shiftRecord?.closed?'shift-closed':'shift'}"><b>${shiftRecord?.closed?'Turno chiuso':shiftRecord?'Turno aperto':'Turno non specificato'}</b>${esc(shift.turn?`T${shift.turn} · ${shift.name}`:shift.name)} · ${esc(shiftTimeLabel(shiftRecord,shift,value))}</span>`);
+    if(shift&&!hasAbsence) context.push(`<span class="home-context-chip ${shiftRecord?.closed?'shift-closed':'shift'}"><b>${shiftRecord?.closed?'Turno chiuso':shiftRecord?'Turno aperto':'Turno non specificato'}</b>${esc(shift.turn?`T${shift.turn} · ${shift.name}`:shift.name)} · ${esc(shiftTimeLabel(shiftRecord,shift,value))}</span>`);
+    if(scheduledWithoutRevenue) context.push(`<button class="home-context-chip not-worked context-edit" type="button" data-calendar-edit="rest" data-date="${value}"><b>Turno previsto senza incassi</b><span>Registra Riposo Aggiuntivo, Malattia, Guasto o Altro solo se necessario</span><i aria-hidden="true">✎</i></button>`);
     if(schedule.weeklyRest)context.push(`<span class="home-context-chip rest"><b>Riposo Comunale</b>${esc(schedule.weeklyRest.band)} · ${esc(schedule.weeklyRest.note)}</span>`);
     automatic.forEach(h=>context.push(`<span class="home-context-chip ${h.modified?'modified':'reduction'}"><b>${h.modified?'Ferie comunale sostitutiva':'Ferie Comunale'}</b>${esc(h.name)}</span>`));
     personal.forEach(h=>context.push(`<span class="home-context-chip personal"><b>${h.type==='permission'?'Permesso':'Ferie personali'}</b>${esc(h.name)}</span>`));
@@ -678,6 +681,7 @@
     if(nonShiftExceptions.length)classes.push('has-exception');
     const coherenceTargets=closureTargetsForDate(dateISO),revenueTarget=coherenceTargets.find(target=>target.type==='revenue'),expenseTarget=coherenceTargets.find(target=>target.type==='expense');
     if(coherenceTargets.length)classes.push('coherence-highlight');
+    if(coherenceTargets.some(target=>target.focused))classes.push('coherence-focus');
     const amounts=[];
     if(homeIncludes('revenues')&&data.revenues.length)amounts.push(revenueTarget?`<button class="home-day-amount revenue coherence-target" type="button" data-edit="revenue" data-id="${revenueTarget.id}">+ ${money(data.revenue)}</button>`:`<span class="home-day-amount revenue">+ ${money(data.revenue)}</span>`);
     if(homeIncludes('expenses')&&paidCount)amounts.push(expenseTarget?`<button class="home-day-amount expense coherence-target" type="button" data-edit="expense" data-id="${expenseTarget.id}">− ${money(data.paid)}</button>`:`<span class="home-day-amount expense">− ${money(data.paid)}</span>`);
@@ -685,15 +689,15 @@
     const events=[],shiftChange=schedule.exceptions.find(item=>item.kind==='shift'&&dateInRange(dateISO,item.start,item.end)),workChange=schedule.exceptions.find(item=>item.kind==='work'&&dateInRange(dateISO,item.start,item.end)),restChange=schedule.exceptions.find(item=>item.kind==='rest'&&dateInRange(dateISO,item.start,item.end));
     const missingActivity=dateISO<today&&!data.revenues.length&&!shift&&!schedule.weeklyRest&&!mandatory.length&&!personal.length&&!workChange&&!restChange;
     const hasAbsence=!!(schedule.weeklyRest||schedule.forceRest||mandatory.length||personal.length||restChange);
-    const notWorked=dateISO<today&&!data.revenues.length&&!!shift&&!hasAbsence;
+    const scheduledWithoutRevenue=dateISO<today&&!data.revenues.length&&!!shift&&!hasAbsence;
     if(workChange)events.push(calendarEventMarkup('Lavoro autorizzato durante il riposo','modified','work',dateISO,{id:workChange.id}));
     else if(schedule.weeklyRest)events.push(calendarEventMarkup('Riposo Comunale','rest','work',dateISO));
     mandatory.forEach(h=>events.push(calendarEventMarkup(h.modified?'Ferie comunale sostitutiva':'Ferie Comunale',h.modified?'modified':'reduction','reduction',dateISO,h.modified?{id:h.exceptionId}:{holidayId:h.id})));
     personal.forEach(h=>events.push(`<span class="home-calendar-event ${h.type==='permission'?'permission':'personal'}">${esc(h.name)}</span>`));
     if(restChange)events.push(calendarEventMarkup(absenceClassificationLabel(restChange),`modified${coherenceTargets.some(target=>target.type==='rest')?' coherence-target':''}`,'rest',dateISO,{id:restChange.id}));
-    else if(notWorked)events.push(calendarEventMarkup('Non lavorato',`not-worked${coherenceTargets.some(target=>target.type==='rest'||target.type==='shift')?' coherence-target':''}`,'rest',dateISO));
+    else if(scheduledWithoutRevenue)events.push(calendarEventMarkup('Turno previsto senza incassi',`not-worked${coherenceTargets.some(target=>target.type==='rest')?' coherence-target':''}`,'rest',dateISO));
     else if(missingActivity)events.push(calendarEventMarkup('Nessuna attività registrata',`missing-activity${coherenceTargets.some(target=>target.type==='rest')?' coherence-target':''}`,'rest',dateISO));
-    if(shift&&!hasAbsence&&!notWorked){const shiftLabel=`${shiftRecord?.closed?'✓ Chiuso':shiftRecord?'Aperto':'Turno'} · ${shift.turn?`T${shift.turn} · `:''}${shift.name} · ${shiftTimeLabel(shiftRecord,shift,dateISO)}`;events.push(calendarEventMarkup(shiftLabel,`${shiftRecord?.closed?'shift-closed':'shift'}${coherenceTargets.some(target=>target.type==='shift')?' coherence-target':''}`,'shift',dateISO,shiftChange?{id:shiftChange.id}:{}));}
+    if(shift&&!hasAbsence){const shiftLabel=`${shiftRecord?.closed?'✓ Chiuso':shiftRecord?'Aperto':'Turno'} · ${shift.turn?`T${shift.turn} · `:''}${shift.name} · ${shiftTimeLabel(shiftRecord,shift,dateISO)}`;events.unshift(calendarEventMarkup(shiftLabel,`${shiftRecord?.closed?'shift-closed':'shift'}${coherenceTargets.some(target=>target.type==='shift')?' coherence-target':''}`,'shift',dateISO,shiftChange?{id:shiftChange.id}:{}));}
     const visibleEvents=events.slice(0,5),extra=events.length>5?`<span class="home-calendar-more">+${events.length-5} dettagli</span>`:'';
     const title=[dateLabel(dateISO),data.revenues.length?`Incassi ${money(data.revenue)}`:'',paidCount?`Spese pagate ${money(data.paid)}`:'',plannedCount?`Spese pianificate ${money(data.planned)}`:'',schedule.weeklyRest?.note||'',...holidays.map(h=>h.name),...nonShiftExceptions.map(shiftExceptionLabel),!hasAbsence?(shift?.name||''):''].filter(Boolean).join(' · ');
     const flags=[schedule.weeklyRest?'<i class="rest" title="Riposo Comunale"></i>':'',mandatory.some(h=>!h.modified)?'<i class="reduction" title="Ferie Comunale"></i>':'',personal.length?'<i class="personal" title="Ferie o permesso personale"></i>':'',shiftRecord?.closed?'<i class="shift-closed" title="Turno chiuso"></i>':'',nonShiftExceptions.length?'<i class="modified" title="Eccezione calendario"></i>':''].join('');
@@ -712,7 +716,7 @@
     const legend=[];
     if(homeIncludes('revenues'))legend.push('<span><i class="revenue"></i>Incassi</span>');
     if(homeIncludes('expenses'))legend.push('<span><i class="expense"></i>Spese pagate</span><span><i class="planned"></i>Spese pianificate</span>');
-    legend.push('<span><i class="rest"></i>Riposo Comunale</span><span><i class="not-worked"></i>Non lavorato</span><span><i class="missing-activity"></i>Nessuna attività registrata</span><span><i class="reduction"></i>Ferie Comunale</span><span><i class="personal"></i>Ferie e permessi</span><span><i class="shift"></i>Turno previsto</span><span><i class="shift-closed"></i>Turno chiuso</span>');
+    legend.push('<span><i class="rest"></i>Riposo Comunale</span><span><i class="not-worked"></i>Turno previsto senza incassi</span><span><i class="missing-activity"></i>Nessuna attività registrata</span><span><i class="reduction"></i>Ferie Comunale</span><span><i class="personal"></i>Ferie e permessi</span><span><i class="shift"></i>Turno previsto</span><span><i class="shift-closed"></i>Turno chiuso</span>');
     $('#homeMonthLegend').innerHTML=legend.join('');
   }
   function homeCalendarSummary(year,monthIndex) {
@@ -992,7 +996,7 @@
           expected.push(dateISO);
           if(!record?.closed)unclosed.push(dateISO);
           if(record?.startTime&&record?.endTime&&state.settings.appUserRole==='secondDriver'&&dateISO>=state.settings.secondDriverLimitStart&&dateISO<=state.settings.secondDriverLimitEnd&&shiftDurationHours(record.startTime,record.endTime)>Number(state.settings.secondDriverDailyLimitHours||4)+.001)durationViolations.push(dateISO);
-          if(dateISO<today&&!state.revenues.some(item=>item.date===dateISO)&&!record)unclassified.push(dateISO);
+           if(dateISO<today&&!state.revenues.some(item=>item.date===dateISO))unclassified.push(dateISO);
         }
       }
     }
@@ -1004,7 +1008,7 @@
       {key:'planned',label:'Spese non confermate',count:planned.length,severity:'blocking',detail:planned.length?'Conferma come pagate o annullate le spese pianificate del mese.':'Nessuna spesa pianificata in sospeso.',targets:planned.map(item=>({type:'expense',id:item.id,date:item.date}))},
       {key:'revenueAbsence',label:'Incassi durante ferie o riposi',count:revenuesDuringAbsence.length,severity:'blocking',detail:revenuesDuringAbsence.length?'Correggi gli incassi incompatibili prima della chiusura.':'Nessun incasso incompatibile.',targets:revenuesDuringAbsence.map(item=>({type:'revenue',id:item.id,date:item.date}))},
       {key:'duration',label:'Limite ore seconda guida',count:durationViolations.length,severity:'blocking',detail:durationViolations.length?'Uno o più turni superano il limite configurato.':'Durate dei turni coerenti con i parametri.',targets:durationViolations.map(date=>({type:'shift',date}))},
-      {key:'unclassified',label:'Giornate senza attività da classificare',count:unclassified.length,severity:'warning',detail:unclassified.length?'Classifica le giornate come Riposo Aggiuntivo, Malattia, Guasto o Altro.':'Nessuna giornata non classificata.',targets:unclassified.map(date=>({type:'rest',date}))}
+       {key:'unclassified',label:'Turni previsti senza incassi',count:unclassified.length,severity:'warning',detail:unclassified.length?'Verifica le giornate e registra Riposo Aggiuntivo, Malattia, Guasto o Altro solo quando necessario.':'Nessun turno previsto senza incassi.',targets:unclassified.map(date=>({type:'rest',date}))}
     ];
     return {month,checks,blocking:checks.filter(item=>item.severity==='blocking'&&item.count>0),warnings:checks.filter(item=>item.severity==='warning'&&item.count>0)};
   }
@@ -1027,7 +1031,7 @@
   function openClosureCorrection(key) {
     const month=$('#closeMonthBtn').dataset.month;if(!month)return;
     const check=monthClosureChecks(month).checks.find(item=>item.key===key);if(!check?.targets?.length)return;
-    closureCalendarFocus={key,month,targets:check.targets.map(target=>({...target}))};
+    closureCalendarFocus={key,month};
     dashValues.month=month;dashPeriod='month';homeEntriesPage=1;
     $$('.period-tab').forEach(button=>button.classList.toggle('active',button.dataset.period==='month'));
     setupDashboardPicker();navigate('dashboard');renderDashboard();
@@ -1080,7 +1084,7 @@
     const absences=holidaysForDate(iso),mandatory=absences.find(x=>x.locked),personal=absences.find(x=>!x.locked),schedule=scheduleForDate(iso);
     let note='';
     const manualAbsence=schedule.exceptions.find(item=>item.kind==='rest'&&dateInRange(iso,item.start,item.end));
-    if(!revenues.length&&iso<today) note=mandatory?(mandatory.modified?'Ferie comunale sostitutiva':'Ferie Comunale'):personal?(personal.type==='permission'?'Permesso':'Ferie'):schedule.weeklyRest?'Riposo Comunale':manualAbsence?absenceClassificationLabel(manualAbsence):schedule.shift?'Non lavorato':'Nessuna attività registrata';
+    if(!revenues.length&&iso<today) note=mandatory?(mandatory.modified?'Ferie comunale sostitutiva':'Ferie Comunale'):personal?(personal.type==='permission'?'Permesso':'Ferie'):schedule.weeklyRest?'Riposo Comunale':manualAbsence?absenceClassificationLabel(manualAbsence):schedule.shift?'Turno previsto senza incassi':'Nessuna attività registrata';
     return {iso,total,note,hasValue:revenues.length>0||iso<today};
   }
   function registerPageMarkup(year,month,pageNumber) {
@@ -1302,10 +1306,10 @@
     }
     else if(mode==='work') fields=`${hidden}<div class="calendar-edit-summary full"><strong>Lavoro autorizzato durante il riposo</strong><span>${dateLabel(item.start)}${item.end!==item.start?` → ${dateLabel(item.end)}`:''}. Salvando, il Riposo Comunale sarà derogato e mostrato in fuxia.</span></div><label class="full">Nota / autorizzazione<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Es. autorizzazione comunale"></label>`;
     else if(mode==='reduction') fields=`${hidden}<div class="calendar-edit-summary full"><strong>Ferie Comunale originaria</strong><span>${dateLabel(item.start)} → ${dateLabel(item.end)}. La modifica si applica in blocco all'intero periodo.</span></div><label>Nuovo periodo dal<input name="replacementStart" type="date" required value="${esc(item.replacementStart||item.start)}"></label><label>Nuovo periodo al<input name="replacementEnd" type="date" required value="${esc(item.replacementEnd||item.end)}"></label><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
-    else fields=`${hidden}<div class="calendar-edit-summary full"><strong>Classifica la giornata</strong><span>${dateLabel(item.start)}${item.end!==item.start?` → ${dateLabel(item.end)}`:''}. L'assenza di incassi non viene più interpretata automaticamente come riposo.</span></div><label class="full calendar-edit-classification">Stato della giornata<select name="absenceType"><option value="additionalRest" ${item.absenceType==='additionalRest'?'selected':''}>Riposo Aggiuntivo</option><option value="sick" ${item.absenceType==='sick'?'selected':''}>Malattia</option><option value="breakdown" ${item.absenceType==='breakdown'?'selected':''}>Guasto</option><option value="other" ${item.absenceType==='other'?'selected':''}>Altro</option></select></label><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
+    else fields=`${hidden}<label class="full calendar-edit-classification">Stato effettivo della giornata<select name="absenceType"><option value="additionalRest" ${item.absenceType==='additionalRest'?'selected':''}>Riposo Aggiuntivo</option><option value="sick" ${item.absenceType==='sick'?'selected':''}>Malattia</option><option value="breakdown" ${item.absenceType==='breakdown'?'selected':''}>Guasto</option><option value="other" ${item.absenceType==='other'?'selected':''}>Altro</option></select><small class="field-hint">Il turno ufficiale resta visibile finché non registri uno stato alternativo.</small></label><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
     $('#entryType').value='exception';$('#entryId').value=item.id||'';$('#entryFields').innerHTML=fields;
     $('#modalKicker').textContent='CALENDARIO';
-    $('#modalTitle').textContent=mode==='shift'?'Scheda turno':mode==='work'?'Lavoro autorizzato durante il riposo':mode==='reduction'?'Ferie comunale sostitutiva':'Classifica giornata';
+    $('#modalTitle').textContent=mode==='shift'?'Scheda turno':mode==='work'?'Lavoro autorizzato durante il riposo':mode==='reduction'?'Ferie comunale sostitutiva':'Turno previsto senza incassi';
     $('#deleteEntry').classList.toggle('hidden',mode==='shift'||!item.id);
     const statusAction=$('#shiftStatusAction');statusAction.classList.toggle('hidden',mode!=='shift');
     if(mode==='shift') {
