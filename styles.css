@@ -354,10 +354,6 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
 
 /* Mesi chiusi: evidenza grigia leggibile in vista Mese e Anno */
 .home-calendar-day.closed-month{color:#263140!important}
-.home-calendar-day.closed-month.closed-tone-1{background:#f0f1f3!important}
-.home-calendar-day.closed-month.closed-tone-2{background:#e7e9ec!important}
-.home-calendar-day.closed-month.closed-tone-3{background:#dde0e4!important}
-.home-calendar-day.closed-month.closed-tone-4{background:#d3d7dc!important}
 .home-calendar-day.closed-month .home-calendar-day-number{color:#202a38}
 .home-calendar-day.closed-month .home-calendar-event{box-shadow:0 1px 2px rgba(21,33,58,.08)}
 .home-annual-month-card.closed-month{background:linear-gradient(145deg,#d9dde2,#eceef1)!important;color:#263140!important;box-shadow:none}
@@ -384,4 +380,47 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
 @media(max-width:360px){
   .home-picker-controls .home-period-arrow{flex-basis:19px;width:19px}
   .home-toolbar-shell .period-tab,.home-toolbar-shell .home-type-tab{font-size:.42rem;letter-spacing:-.05em;text-overflow:clip}
+}
+
+
+/* AttiviTaxi 6.0.2 - calendario responsive, mesi chiusi uniformi e focus coerenza */
+.home-calendar-scroll{width:100%;max-width:100%;overflow:visible;padding:clamp(.18rem,.7vw,.35rem)}
+.home-calendar-weekdays,.home-month-grid{grid-template-columns:repeat(7,minmax(0,1fr));width:100%;min-width:0}
+.home-calendar-weekdays span{min-width:0;padding-inline:0;overflow:hidden}
+.home-calendar-day{min-width:0;min-height:clamp(112px,12vw,152px);padding:clamp(.26rem,.8vw,.65rem);overflow:hidden}
+.home-calendar-day-heading,.home-day-amounts,.home-calendar-events,.home-calendar-event-row{min-width:0;max-width:100%}
+.home-calendar-event,.home-calendar-more,.home-day-amount{max-width:100%;font-size:clamp(.48rem,.66vw,.66rem)}
+.home-calendar-event-row{grid-template-columns:minmax(0,1fr) clamp(18px,2vw,22px);gap:clamp(.08rem,.3vw,.2rem)}
+.calendar-edit-btn{width:clamp(18px,2vw,22px);height:clamp(18px,2vw,22px);min-width:0}
+.home-calendar-event.not-worked,.home-context-chip.not-worked{background:#eef0f3;color:#596473}
+.home-calendar-event-row.not-worked .calendar-edit-btn{border-color:#aab1ba;background:#fafbfc;color:#596473}
+.home-calendar-legend i.not-worked{background:#aab1ba}
+.home-context-chip.context-edit{border:0;font:inherit;text-align:left;cursor:pointer}
+.home-context-chip.context-edit span{font-size:.68rem;font-weight:700}
+.home-context-chip.context-edit i{font-style:normal;font-weight:900}
+.home-calendar-day.closed-month{background:#e1e4e8!important;color:#263140!important}
+.home-calendar-day.coherence-highlight{background:#fff4b8!important;box-shadow:inset 0 0 0 2px #efbd25!important}
+.home-calendar-day .coherence-target{background:#ffd95d!important;color:#5f4300!important;box-shadow:inset 0 0 0 1px #dcae18!important}
+.home-day-amount.coherence-target{width:100%;border:0;border-radius:6px;padding:.2rem .28rem;text-align:left;font:inherit;font-weight:850;cursor:pointer}
+.home-calendar-event-row.coherence-target .calendar-edit-btn{border-color:#dcae18;background:#fff7cc;color:#705000}
+@media(max-width:760px){
+  .home-calendar-scroll{padding:.18rem}
+  .home-month-grid{gap:.16rem}
+  .home-calendar-weekdays span{padding:.45rem 0;font-size:.52rem}
+  .home-calendar-day{min-height:104px;padding:.22rem;gap:.24rem;border-radius:7px}
+  .home-calendar-day-number{font-size:.66rem}
+  .home-calendar-flags{gap:.08rem}.home-calendar-flags i{width:5px;height:5px;box-shadow:none}
+  .home-day-amounts{gap:.08rem}.home-day-amount{font-size:.48rem;line-height:1.15}
+  .home-calendar-events{gap:.12rem}
+  .home-calendar-event,.home-calendar-more{padding:.16rem .18rem;border-radius:5px;font-size:.46rem}
+  .home-calendar-event-row{grid-template-columns:minmax(0,1fr) 18px;gap:.08rem}
+  .calendar-edit-btn{width:18px;height:18px;border-radius:5px;font-size:.5rem}
+}
+@media(max-width:420px){
+  .home-calendar-card>.card-heading{padding:.75rem .85rem}
+  .home-calendar-day{min-height:94px;padding:.16rem}
+  .home-calendar-event,.home-calendar-more{font-size:.43rem;letter-spacing:-.015em}
+  .home-day-amount{font-size:.44rem;letter-spacing:-.02em}
+  .home-calendar-event-row{grid-template-columns:minmax(0,1fr) 16px}
+  .calendar-edit-btn{width:16px;height:16px;font-size:.44rem}
 }
