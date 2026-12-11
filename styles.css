@@ -179,7 +179,7 @@ main{background:linear-gradient(180deg,#f6f8fb 0,#f3f5f8 100%);min-height:calc(1
   .home-all-toggle{min-width:92px;padding:.48rem .55rem}
 }
 
-/* AttiviTaxi 6.0.4 - compilazione vocale con conferma e alert gialli contestuali */
+/* AttiviTaxi 6.0.5 - turni senza incassi, orari precompilati e importi vocali flessibili */
 .voice-entry-panel{margin:1rem 0 0;padding:.9rem;border:1px solid #cfe6dd;border-radius:14px;background:linear-gradient(145deg,#f1faf7,#f8fbfa)}
 .voice-entry-heading{display:flex;align-items:center;gap:.8rem}.voice-entry-heading p{flex:1;margin:0;color:#657287;font-size:.72rem;line-height:1.45}.voice-entry-start.listening{border-color:#e36d73;background:#fff1f2;color:#aa3541;box-shadow:0 0 0 4px rgba(220,95,104,.12)}
 .voice-entry-editor{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.7rem;margin-top:.8rem}.voice-entry-editor label{display:grid;gap:.38rem;color:#576278;font-size:.72rem;font-weight:750}.voice-entry-editor textarea{width:100%;min-height:70px;resize:vertical;border:1px solid #d7e2de;border-radius:10px;padding:.7rem;background:#fff;color:var(--ink);font:inherit}.voice-entry-panel.voice-ok{border-color:#88cfb8;background:#effaf6}.voice-entry-panel.voice-warning{border-color:#edcb91;background:#fff9ef}

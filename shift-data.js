@@ -21,6 +21,14 @@
   const saturdayFor = dateISO => { const d=parse(dateISO); d.setDate(d.getDate()-((d.getDay()+1)%7)); return iso(d); };
   const isReductionPeriod = dateISO => (dateISO >= '2026-08-01' && dateISO <= '2026-08-28') || (dateISO >= '2026-12-24' && dateISO <= '2027-01-12');
 
+  function hoursForTurn(dateISO, turn) {
+    const index=Number(turn)-1;
+    if(index<0||index>=SHIFT_NAMES.length)return '';
+    const day=parse(dateISO).getDay();
+    const hours=(isReductionPeriod(dateISO)?REDUCTION_HOURS:(day===0||day===6?WEEKEND_HOURS:WEEKDAY_HOURS))[index];
+    return Number(turn)===6&&day===5&&!isReductionPeriod(dateISO)?'17:00-03:00':hours;
+  }
+
   function getShift(dateISO, license, mode='official') {
     if (mode === 'morning') return {mode, broad:'Mattina', name:'Mattina fissa', turn:null, group:groupForLicense(license), hours:'Personalizzato'};
     if (mode === 'afternoon') return {mode, broad:'Pomeriggio', name:'Pomeriggio fisso', turn:null, group:groupForLicense(license), hours:'Personalizzato'};
@@ -30,11 +38,8 @@
     const weekIndex=Math.floor((dayNumber(weekStart)-dayNumber(SCHEDULE_START))/7);
     if (weekIndex < 0 || weekIndex > 52) return null;
     const turn=ROTATION[weekIndex%ROTATION.length][group-1];
-    const day=parse(dateISO).getDay();
-    const hours=(isReductionPeriod(dateISO)?REDUCTION_HOURS:(day===0||day===6?WEEKEND_HOURS:WEEKDAY_HOURS))[turn-1];
     /* Il PDF stabilisce per il T6 17:00-02:00 lun-gio e 17:00-03:00 il venerdì e nel fine settimana. */
-    const adjustedHours=turn===6&&day===5&&!isReductionPeriod(dateISO)?'17:00-03:00':hours;
-    return {mode, turn, group, weekIndex, weekStart, weekEnd:addDays(weekStart,6), name:SHIFT_NAMES[turn-1], broad:turn<=3?'Mattina':'Pomeriggio', hours:adjustedHours};
+    return {mode, turn, group, weekIndex, weekStart, weekEnd:addDays(weekStart,6), name:SHIFT_NAMES[turn-1], broad:turn<=3?'Mattina':'Pomeriggio', hours:hoursForTurn(dateISO,turn)};
   }
 
   function mandatoryRestPeriods(license, type='ordinary') {
@@ -123,5 +128,5 @@
     };
   }
 
-  window.TAXI_SHIFT_RULES={SCHEDULE_START,SCHEDULE_END,ROTATION,SHIFT_NAMES,WEEKDAY_HOURS,WEEKEND_HOURS,groupForLicense,getShift,mandatoryRestPeriods,weeklyRestRegime,weeklyRestBand,weeklyRestForDate,addDays,saturdayFor};
+  window.TAXI_SHIFT_RULES={SCHEDULE_START,SCHEDULE_END,ROTATION,SHIFT_NAMES,WEEKDAY_HOURS,WEEKEND_HOURS,REDUCTION_HOURS,groupForLicense,getShift,hoursForTurn,mandatoryRestPeriods,weeklyRestRegime,weeklyRestBand,weeklyRestForDate,addDays,saturdayFor};
 })();

@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '6.0.4';
+  const APP_VERSION = '6.0.5';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -261,7 +261,12 @@
     return `${pad(Math.floor(total/60))}:${pad(total%60)}`;
   }
   function defaultShiftTimes(dateISO,shift=shiftForDate(dateISO)) {
-    const raw=String(shift?.hours||''),match=raw.match(/(\d{2}:\d{2})-(\d{2}:\d{2})/);
+    let raw=String(shift?.hours||'');
+    if(!/(\d{2}:\d{2})-(\d{2}:\d{2})/.test(raw)) {
+      const standardTurn=Number(shift?.turn)||(shiftRules?.SHIFT_NAMES||[]).indexOf(shift?.name)+1;
+      if(standardTurn>0)raw=String(shiftRules?.hoursForTurn?.(dateISO,standardTurn)||'');
+    }
+    const match=raw.match(/(\d{2}:\d{2})-(\d{2}:\d{2})/);
     let start=match?match[1]:'',end=match?match[2].replace('24:00','00:00'):'';
     const settings=state?.settings||{},limited=settings.appUserRole==='secondDriver'&&dateISO>=settings.secondDriverLimitStart&&dateISO<=settings.secondDriverLimitEnd;
     if(limited&&start)end=addHoursToTime(start,settings.secondDriverDailyLimitHours||4);
@@ -654,7 +659,7 @@
     const hasAbsence=!!(schedule.weeklyRest||schedule.forceRest||automatic.length||personal.length);
     const scheduledWithoutRevenue=value<today&&!data.revenues.length&&!!shift&&!hasAbsence;
     const context=[];
-    if(shift&&!hasAbsence) context.push(`<span class="home-context-chip ${shiftRecord?.closed?'shift-closed':'shift'}"><b>${shiftRecord?.closed?'Turno chiuso':shiftRecord?'Turno aperto':'Turno non specificato'}</b>${esc(shift.turn?`T${shift.turn} · ${shift.name}`:shift.name)} · ${esc(shiftTimeLabel(shiftRecord,shift,value))}</span>`);
+    if(shift&&!hasAbsence&&!scheduledWithoutRevenue) context.push(`<span class="home-context-chip ${shiftRecord?.closed?'shift-closed':'shift'}"><b>${shiftRecord?.closed?'Turno chiuso':shiftRecord?'Turno aperto':'Turno non specificato'}</b>${esc(shift.turn?`T${shift.turn} · ${shift.name}`:shift.name)} · ${esc(shiftTimeLabel(shiftRecord,shift,value))}</span>`);
     if(scheduledWithoutRevenue) context.push(`<button class="home-context-chip not-worked context-edit" type="button" data-calendar-edit="rest" data-date="${value}"><b>Turno previsto senza incassi</b><span>Registra Riposo Aggiuntivo, Malattia, Guasto o Altro solo se necessario</span><i aria-hidden="true">✎</i></button>`);
     if(schedule.weeklyRest)context.push(`<span class="home-context-chip rest"><b>Riposo Comunale</b>${esc(schedule.weeklyRest.band)} · ${esc(schedule.weeklyRest.note)}</span>`);
     automatic.forEach(h=>context.push(`<span class="home-context-chip ${h.modified?'modified':'reduction'}"><b>${h.modified?'Ferie comunale sostitutiva':'Ferie Comunale'}</b>${esc(h.name)}</span>`));
@@ -703,9 +708,9 @@
     if(restChange)events.push(calendarEventMarkup(absenceClassificationLabel(restChange),`modified${coherenceTargets.some(target=>target.type==='rest')?' coherence-target':''}`,'rest',dateISO,{id:restChange.id}));
     else if(scheduledWithoutRevenue)events.push(calendarEventMarkup('Turno previsto senza incassi',`not-worked${coherenceTargets.some(target=>target.type==='rest')?' coherence-target':''}`,'rest',dateISO));
     else if(missingActivity)events.push(calendarEventMarkup('Nessuna attività registrata',`missing-activity${coherenceTargets.some(target=>target.type==='rest')?' coherence-target':''}`,'rest',dateISO));
-    if(shift&&!hasAbsence){const shiftLabel=`${shiftRecord?.closed?'✓ Chiuso':shiftRecord?'Aperto':'Turno'} · ${shift.turn?`T${shift.turn} · `:''}${shift.name} · ${shiftTimeLabel(shiftRecord,shift,dateISO)}`;events.unshift(calendarEventMarkup(shiftLabel,`${shiftRecord?.closed?'shift-closed':'shift'}${coherenceTargets.some(target=>target.type==='shift')?' coherence-target':''}`,'shift',dateISO,shiftChange?{id:shiftChange.id}:{}));}
+    if(shift&&!hasAbsence&&!scheduledWithoutRevenue){const shiftLabel=`${shiftRecord?.closed?'✓ Chiuso':shiftRecord?'Aperto':'Turno'} · ${shift.turn?`T${shift.turn} · `:''}${shift.name} · ${shiftTimeLabel(shiftRecord,shift,dateISO)}`;events.unshift(calendarEventMarkup(shiftLabel,`${shiftRecord?.closed?'shift-closed':'shift'}${coherenceTargets.some(target=>target.type==='shift')?' coherence-target':''}`,'shift',dateISO,shiftChange?{id:shiftChange.id}:{}));}
     const visibleEvents=events.slice(0,5),extra=events.length>5?`<span class="home-calendar-more">+${events.length-5} dettagli</span>`:'';
-    const title=[dateLabel(dateISO),data.revenues.length?`Incassi ${money(data.revenue)}`:'',paidCount?`Spese pagate ${money(data.paid)}`:'',plannedCount?`Spese pianificate ${money(data.planned)}`:'',schedule.weeklyRest?.note||'',...holidays.map(h=>h.name),...nonShiftExceptions.map(shiftExceptionLabel),!hasAbsence?(shift?.name||''):''].filter(Boolean).join(' · ');
+    const title=[dateLabel(dateISO),data.revenues.length?`Incassi ${money(data.revenue)}`:'',paidCount?`Spese pagate ${money(data.paid)}`:'',plannedCount?`Spese pianificate ${money(data.planned)}`:'',schedule.weeklyRest?.note||'',...holidays.map(h=>h.name),...nonShiftExceptions.map(shiftExceptionLabel),!hasAbsence&&!scheduledWithoutRevenue?(shift?.name||''):''].filter(Boolean).join(' · ');
     const flags=[schedule.weeklyRest?'<i class="rest" title="Riposo Comunale"></i>':'',mandatory.some(h=>!h.modified)?'<i class="reduction" title="Ferie Comunale"></i>':'',personal.length?'<i class="personal" title="Ferie o permesso personale"></i>':'',shiftRecord?.closed?'<i class="shift-closed" title="Turno chiuso"></i>':'',nonShiftExceptions.length?'<i class="modified" title="Eccezione calendario"></i>':''].join('');
     return `<div class="${classes.join(' ')}" data-home-date="${dateISO}" title="${esc(title)}"><span class="home-calendar-day-heading"><span class="home-calendar-day-number">${day}</span><span class="home-calendar-flags" aria-hidden="true">${flags}</span></span><div class="home-day-amounts">${amounts.join('')}</div><div class="home-calendar-events">${visibleEvents.join('')}${extra}</div></div>`;
   }
@@ -1319,11 +1324,29 @@
     }
     return seen?whole+(decimal?Number(`0.${decimal}`):0):null;
   }
+  function parseVoiceNumericAmount(value) {
+    let token=String(value||'').trim().replace(/\s+/g,'');
+    if(!/^\d{1,9}(?:[.,]\d{1,3})*(?:[.,]\d{1,2})?$/.test(token))return null;
+    const comma=token.lastIndexOf(','),dot=token.lastIndexOf('.');
+    if(comma>=0&&dot>=0) {
+      const decimalSeparator=comma>dot?',':'.',thousandsSeparator=decimalSeparator===','?'.':',';
+      token=token.split(thousandsSeparator).join('').replace(decimalSeparator,'.');
+    } else if(comma>=0) {
+      const decimals=token.length-comma-1;
+      token=decimals<=2?token.replace(/\./g,'').replace(',','.'):token.replace(/,/g,'');
+    } else if(dot>=0) {
+      const parts=token.split('.'),decimals=parts.at(-1).length;
+      token=parts.length===2&&decimals<=2?token:token.replace(/\./g,'');
+    }
+    const amount=Number(token);
+    return Number.isFinite(amount)?amount:null;
+  }
   function extractVoiceAmount(text) {
-    const normalized=normalizedVoiceText(text);
-    let match=normalized.match(/(\d{1,6}(?:[.,]\d{1,2})?)\s*(?:€|euro|eur)\b/);
-    if(!match)match=normalized.match(/\b(?:€|euro|eur)\s*(\d{1,6}(?:[.,]\d{1,2})?)/);
-    let amount=match?Number(match[1].replace(',','.')):null;
+    const normalized=normalizedVoiceText(text).replace(/€/g,' € ').replace(/\s+/g,' ').trim();
+    const numeric='(\\d{1,3}(?:[. ]\\d{3})+(?:,\\d{1,2})?|\\d{1,6}(?:[.,]\\d{1,2})?)';
+    let match=normalized.match(new RegExp(`${numeric}\\s*(?:€|euro|eur)(?=\\s|$|[.,;:!?])`));
+    if(!match)match=normalized.match(new RegExp(`(?:€|euro|eur)\\s*${numeric}`));
+    let amount=match?parseVoiceNumericAmount(match[1]):null;
     const tokens=normalized.replace(/[,;:!?]/g,' ').split(/\s+/),euroIndex=tokens.findIndex(token=>['euro','eur','€'].includes(token));
     if(amount===null&&euroIndex>0) {
       const sequence=[];
@@ -1334,8 +1357,30 @@
       amount=italianNumberPhrase(sequence);
     }
     if(amount===null) {
-      match=normalized.match(/\b(?:incasso|spesa|importo|totale)(?:\s+di)?\s+(\d{1,6}(?:[.,]\d{1,2})?)/);
-      if(match)amount=Number(match[1].replace(',','.'));
+      match=normalized.match(new RegExp(`\\b(?:incasso|spesa|importo|totale|ricavo|costo)(?:\\s+(?:di|da|pari\\s+a))?\\s*(?:€\\s*)?${numeric}`));
+      if(match)amount=parseVoiceNumericAmount(match[1]);
+    }
+    if(amount===null) {
+      match=normalized.match(/\b(?:incasso|spesa|importo|totale|ricavo|costo)(?:\s+(?:di|da|pari\s+a))?\s+([a-z]+(?:\s+(?:e|virgola|punto|[a-z]+)){0,5})/);
+      if(match) {
+        const sequence=[];
+        for(const token of match[1].split(/\s+/)) {
+          if(italianNumberWord(token)!==null||['e','virgola','punto'].includes(token))sequence.push(token);else break;
+        }
+        amount=italianNumberPhrase(sequence);
+      }
+    }
+    if(amount===null) {
+      match=normalized.match(new RegExp(`\\b(\\d{1,6})\\s+e\\s+(\\d{1,2})(?:\\s*(?:€|euro|eur))?(?=\\s|$|[.,;:!?])`));
+      if(match)amount=Number(match[1])+Number(match[2])/100;
+    }
+    if(amount===null) {
+      const withoutDates=normalized.replace(/\b\d{1,2}[\/.\-]\d{1,2}(?:[\/.\-]\d{2,4})?\b/g,' ');
+      const candidates=[...withoutDates.matchAll(new RegExp(numeric,'g'))].filter(candidate=>{
+        const before=withoutDates.slice(Math.max(0,candidate.index-14),candidate.index);
+        return !/(?:turno|mattina|pomeriggio|\bt)\s*$/i.test(before);
+      });
+      if(candidates.length===1||(/\b(?:incasso|spesa|importo|totale|ricavo|costo|pagato|pagata)\b/.test(normalized)&&candidates.length))amount=parseVoiceNumericAmount(candidates[0][1]);
     }
     if(amount!==null&&euroIndex>=0) {
       const centsIndex=tokens.findIndex((token,index)=>index>euroIndex&&/^centesim/.test(token));
@@ -1395,7 +1440,7 @@
     panel.classList.toggle('hidden',!enabled);panel.classList.remove('voice-ok','voice-warning');
     $('#voiceEntryEditor').classList.add('hidden');$('#voiceEntryTranscript').value='';
     $('#voiceEntryStart').classList.remove('listening');$('#voiceEntryStart').disabled=false;$('#voiceEntryStart').innerHTML='<span aria-hidden="true">🎙</span> Compila con voce';
-    $('#voiceEntryStatus').textContent='Pronuncia importo, data, tipologia e metodo. Potrai controllare tutto prima di salvare.';
+    $('#voiceEntryStatus').textContent='Pronuncia importo, data, tipologia e metodo. L’importo funziona con “euro”, “€” o senza valuta.';
   }
   function applyVoiceTranscript() {
     const text=$('#voiceEntryTranscript').value.trim(),type=$('#entryType').value,panel=$('#voiceEntryPanel'),status=$('#voiceEntryStatus');
@@ -1433,7 +1478,7 @@
     }
     stopVoiceRecognition();
     const recognition=new SpeechRecognitionApi();voiceRecognition=recognition;recognition.lang='it-IT';recognition.continuous=false;recognition.interimResults=false;recognition.maxAlternatives=1;
-    recognition.onstart=()=>{start.disabled=true;start.classList.add('listening');start.innerHTML='<span aria-hidden="true">●</span> In ascolto…';status.textContent='Parla ora. Esempio: “Incasso di 35 euro con Uber oggi”.';};
+    recognition.onstart=()=>{start.disabled=true;start.classList.add('listening');start.innerHTML='<span aria-hidden="true">●</span> In ascolto…';status.textContent='Parla ora. Esempio: “Incasso 35,50 con Uber oggi”.';};
     recognition.onresult=event=>{const transcript=[...event.results].map(result=>result[0]?.transcript||'').join(' ').trim();$('#voiceEntryTranscript').value=transcript;applyVoiceTranscript();};
     recognition.onerror=event=>{const messages={'not-allowed':'Permesso microfono negato.','service-not-allowed':'Servizio vocale non consentito.','no-speech':'Non ho rilevato la voce. Riprova o usa la dettatura della tastiera.','audio-capture':'Microfono non disponibile.',network:'Riconoscimento vocale non raggiungibile.'};panel.classList.add('voice-warning');status.textContent=messages[event.error]||'Dettatura non riuscita. Riprova o usa il campo di testo.';};
     recognition.onend=()=>{if(voiceRecognition===recognition)voiceRecognition=null;start.disabled=false;start.classList.remove('listening');start.innerHTML='<span aria-hidden="true">🎙</span> Riprova';};
@@ -1472,7 +1517,7 @@
     }
     else if(mode==='work') fields=`${hidden}<div class="calendar-edit-summary full"><strong>Lavoro autorizzato durante il riposo</strong><span>${dateLabel(item.start)}${item.end!==item.start?` → ${dateLabel(item.end)}`:''}. Salvando, il Riposo Comunale sarà derogato e mostrato in fuxia.</span></div><label class="full">Nota / autorizzazione<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Es. autorizzazione comunale"></label>`;
     else if(mode==='reduction') fields=`${hidden}<div class="calendar-edit-summary full"><strong>Ferie Comunale originaria</strong><span>${dateLabel(item.start)} → ${dateLabel(item.end)}. La modifica si applica in blocco all'intero periodo.</span></div><label>Nuovo periodo dal<input name="replacementStart" type="date" required value="${esc(item.replacementStart||item.start)}"></label><label>Nuovo periodo al<input name="replacementEnd" type="date" required value="${esc(item.replacementEnd||item.end)}"></label><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
-    else fields=`${hidden}<label class="full calendar-edit-classification">Stato effettivo della giornata<select name="absenceType"><option value="additionalRest" ${item.absenceType==='additionalRest'?'selected':''}>Riposo Aggiuntivo</option><option value="sick" ${item.absenceType==='sick'?'selected':''}>Malattia</option><option value="breakdown" ${item.absenceType==='breakdown'?'selected':''}>Guasto</option><option value="other" ${item.absenceType==='other'?'selected':''}>Altro</option></select><small class="field-hint">Il turno ufficiale resta visibile finché non registri uno stato alternativo.</small></label><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
+    else fields=`${hidden}<label class="full calendar-edit-classification">Stato effettivo della giornata<select name="absenceType"><option value="additionalRest" ${item.absenceType==='additionalRest'?'selected':''}>Riposo Aggiuntivo</option><option value="sick" ${item.absenceType==='sick'?'selected':''}>Malattia</option><option value="breakdown" ${item.absenceType==='breakdown'?'selected':''}>Guasto</option><option value="other" ${item.absenceType==='other'?'selected':''}>Altro</option></select><small class="field-hint">Salvando, “Turno previsto senza incassi” viene sostituito dallo stato effettivo selezionato.</small></label><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
     $('#entryType').value='exception';$('#entryId').value=item.id||'';$('#entryFields').innerHTML=fields;
     resetVoicePanel('exception',item.id||'calendar');
     $('#modalKicker').textContent='CALENDARIO';
@@ -1480,6 +1525,15 @@
     $('#deleteEntry').classList.toggle('hidden',mode==='shift'||!item.id);
     const statusAction=$('#shiftStatusAction');statusAction.classList.toggle('hidden',mode!=='shift');
     if(mode==='shift') {
+      const shiftField=$('#entryFields [name="shift"]'),startField=$('#entryFields [name="startTime"]'),endField=$('#entryFields [name="endTime"]');
+      let timesEdited=false;
+      startField.addEventListener('input',()=>{timesEdited=true;});endField.addEventListener('input',()=>{timesEdited=true;});
+      shiftField.addEventListener('change',()=>{
+        if(timesEdited&&startField.value&&endField.value)return;
+        const suggested=defaultShiftTimes(dateISO,{name:shiftField.value,hours:''});
+        if(suggested.start)startField.value=suggested.start;
+        if(suggested.end)endField.value=suggested.end;
+      });
       statusAction.textContent=item.closed?'Riapri turno':'✓ Chiudi turno';
       statusAction.classList.toggle('primary',!item.closed);statusAction.classList.toggle('secondary',!!item.closed);
       statusAction.onclick=()=>{const closedField=$('#entryFields [name="closed"]');closedField.value=item.closed?'0':'1';$('#entryForm').requestSubmit();};
