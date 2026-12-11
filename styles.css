@@ -264,3 +264,51 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
   .modal form{max-height:inherit;overflow-y:auto}
   .toast{bottom:calc(72px + env(safe-area-inset-bottom) + .75rem)}
 }
+
+/* AttiviTaxi 6.0 - turni operativi, coerenza e chiusura mensile */
+.home-toolbar-shell{overflow-x:auto;scrollbar-width:thin}
+.home-toolbar-shell .home-toolbar{display:grid;grid-template-columns:minmax(220px,1fr) minmax(220px,.9fr) minmax(260px,1fr);align-items:end;gap:.8rem;margin-bottom:.7rem;min-width:720px}
+.home-toolbar-shell .home-period-filter,.home-toolbar-shell .home-type-filter,.home-toolbar-shell .home-period-picker{width:100%;min-width:0;margin:0}
+.home-toolbar-shell .home-period-picker label{width:100%;min-width:0}
+.home-toolbar-shell .home-type-filter{min-width:0}
+#fiscalAdvancedSettings{display:grid;gap:.8rem}
+#fiscalAdvancedSettings.hidden{display:none}
+.second-driver-limits{display:grid;gap:.65rem;padding:.85rem;border:1px solid #cfeee4;border-radius:13px;background:#f5fcfa}
+.second-driver-limits.hidden{display:none}
+.home-context-chip.shift-closed,.home-calendar-event.shift-closed{background:#075f49;color:#fff}
+.home-calendar-event-row.shift-closed .calendar-edit-btn{border-color:#075f49;background:#e4f5ef;color:#075f49}
+.home-calendar-day.shift-closed{background:linear-gradient(135deg,#d8f1e8 0,#fff 72%);box-shadow:inset 5px 0 #075f49}
+.home-calendar-day.today.shift-closed{box-shadow:inset 5px 0 #075f49,inset 0 0 0 2px var(--green)}
+.home-calendar-legend i.shift-closed{background:#075f49}
+.home-calendar-event.missing-activity,.home-context-chip.missing-activity{background:#fff3d6;color:#8a5b00}
+.home-calendar-legend i.missing-activity{background:#d99b20}
+.calendar-edit-classification{display:grid;gap:.5rem;padding:.85rem;border:1px solid var(--line);border-radius:12px;background:#f8fafb}
+.shift-time-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.shift-close-panel{display:grid;gap:.55rem;padding:.85rem;border:1px solid #bfe5d8;border-radius:13px;background:#f2fbf8}
+.shift-close-panel .close-shift-btn{width:100%}
+.shift-limit-hint{display:block;color:#875c09;font-size:.7rem;line-height:1.4}
+.coherence-hint{display:block;margin-top:.4rem;padding:.55rem .65rem;border-radius:9px;background:#fff7df;color:#7d5710;font-size:.7rem;line-height:1.4}
+.coherence-hint.ok{background:#eaf8f3;color:#087457}
+.month-closure-card{display:grid;gap:1rem;margin-bottom:1rem}
+.closure-status{padding:.4rem .65rem;border-radius:999px;background:#eef1f5;color:#596579;font-size:.68rem;font-weight:850;white-space:nowrap}
+.closure-status.ready{background:#e8f7f2;color:#087457}.closure-status.blocked{background:#fff0f1;color:#a52d4f}.closure-status.closed{background:#075f49;color:#fff}
+.month-closure-empty{padding:.85rem;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:.75rem}
+.closure-check-list{display:grid;gap:.55rem}
+.closure-check{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:.7rem;align-items:start;padding:.75rem;border:1px solid var(--line);border-radius:12px;background:#fff}
+.closure-check>i{width:28px;height:28px;display:grid;place-items:center;border-radius:9px;background:#e8f7f2;color:#087457;font-style:normal;font-weight:900}.closure-check.blocking>i{background:#fff0f1;color:#a52d4f}.closure-check.warning>i{background:#fff7df;color:#8a5b00}
+.closure-check strong{display:block;font-size:.77rem}.closure-check p{margin:.2rem 0 0;color:var(--muted);font-size:.68rem;line-height:1.4}.closure-check b{font-size:.82rem}
+.month-closure-actions{display:flex;justify-content:flex-end}.month-closure-actions .danger-action{border-color:#c44763;background:#fff;color:#b02f4c}
+.report-hero.ordinary-summary-only{padding:1.4rem;background:radial-gradient(circle at 100% 0,rgba(63,221,174,.22),transparent 38%),linear-gradient(145deg,#091426,#12334a)}
+.report-hero.ordinary-summary-only .report-regime-banner{margin:0}
+.report-grid.hidden,#reportFormulaCard.hidden{display:none}
+@media(max-width:760px){
+  .home-toolbar-shell{width:calc(100% + 2rem);margin-left:-1rem;margin-right:-1rem;padding:.45rem .5rem .55rem;overflow:hidden;border-radius:0}
+  .home-toolbar-shell .home-toolbar{display:grid;grid-template-columns:28% 40% 28%;min-width:0;align-items:end;gap:2%;margin-bottom:0}
+  .home-toolbar-shell .period-tab,.home-toolbar-shell .home-type-tab{padding:.35rem .02rem;font-size:.52rem;letter-spacing:-.02em}
+  .home-toolbar-shell legend,.home-toolbar-shell #dashPickerLabelText{font-size:.62rem}
+  .home-picker-controls{grid-template-columns:28px minmax(0,1fr) 28px;gap:.15rem}
+  .home-period-arrow{width:28px;height:36px}
+  .home-period-picker .home-picker-controls input{padding:.45rem .2rem;text-align:center}
+  .shift-time-grid{grid-template-columns:1fr 1fr}
+  .closure-check{grid-template-columns:30px minmax(0,1fr)}.closure-check>b{grid-column:2}
+}
