@@ -13,6 +13,7 @@
 /* Versione 2.1 — richiamo allo stile compatto della prima edizione */
 .quick-action{min-height:42px;border:0;border-radius:11px;padding:.62rem .9rem;display:inline-flex;align-items:center;gap:.42rem;color:#fff;font-weight:800;box-shadow:0 8px 20px rgba(0,0,0,.16)}
 .quick-action span{font-size:1.15rem;line-height:1}.quick-action b{font-size:.78rem}.revenue-action{background:linear-gradient(145deg,#20b985,#0e8b68)}.revenue-action:hover{background:#0b7d60}.expense-action{background:linear-gradient(145deg,#ed7a70,#cf505b)}.expense-action:hover{background:#bf4350}
+.quick-entry-group{display:inline-flex;align-items:stretch;gap:3px}.quick-entry-group .quick-action{border-radius:11px 6px 6px 11px}.voice-quick-action{width:34px;min-height:42px;border:0;border-radius:6px 11px 11px 6px;color:#fff;font-size:.92rem;font-weight:900;box-shadow:0 8px 20px rgba(0,0,0,.16)}.expense-voice-action{background:#b83c48}.revenue-voice-action{background:#087359}.voice-quick-action:hover{filter:brightness(.92)}
 .topbar{background:rgba(11,18,32,.97);color:#fff;border-bottom:0;box-shadow:0 6px 20px rgba(4,12,26,.12)}
 .topbar .eyebrow{color:#51d5ad}.topbar .status-dot{color:#94a3b8}.topbar .status-dot::first-letter{color:#4cdbaf}
 main{background:linear-gradient(180deg,#f6f8fb 0,#f3f5f8 100%);min-height:calc(100vh - 82px)}
@@ -23,6 +24,7 @@ main{background:linear-gradient(180deg,#f6f8fb 0,#f3f5f8 100%);min-height:calc(1
 .table-card thead{background:#f7f9fb}.edit-btn{color:#0c8062}.edit-btn:hover{background:#e8f7f2;border-color:#bce7d9}
 .report-hero{background:radial-gradient(circle at 100% 0,rgba(63,221,174,.22),transparent 38%),linear-gradient(145deg,#091426,#12334a)}
 @media(max-width:760px){.topbar{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:.4rem}.topbar>div:nth-child(2){min-width:0}.topbar h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top-actions{gap:.32rem}.top-actions .quick-action{width:38px;height:38px;min-height:38px;padding:0;justify-content:center;border-radius:11px}.top-actions .quick-action b{display:none}.top-actions .quick-action span{font-size:1.25rem}.status-dot{display:none}.period-tabs{display:flex;width:100%}.period-tab{min-width:0}.section-actions{margin-bottom:.9rem}.section-actions .muted{font-size:.78rem}.kpi-card.accent{background:linear-gradient(145deg,#0e8b68,#075744)}main{min-height:calc(100vh - 70px)}}
+@media(max-width:760px){.quick-entry-group{gap:2px}.quick-entry-group .quick-action{width:34px!important;border-radius:10px 5px 5px 10px!important}.voice-quick-action{width:27px;min-height:38px;border-radius:5px 10px 10px 5px;font-size:.78rem}.top-actions{gap:.25rem}}
 
 
 
@@ -176,6 +178,12 @@ main{background:linear-gradient(180deg,#f6f8fb 0,#f3f5f8 100%);min-height:calc(1
   .home-all-heading-actions{gap:.45rem}
   .home-all-toggle{min-width:92px;padding:.48rem .55rem}
 }
+
+/* AttiviTaxi 6.0.4 - compilazione vocale con conferma e alert gialli contestuali */
+.voice-entry-panel{margin:1rem 0 0;padding:.9rem;border:1px solid #cfe6dd;border-radius:14px;background:linear-gradient(145deg,#f1faf7,#f8fbfa)}
+.voice-entry-heading{display:flex;align-items:center;gap:.8rem}.voice-entry-heading p{flex:1;margin:0;color:#657287;font-size:.72rem;line-height:1.45}.voice-entry-start.listening{border-color:#e36d73;background:#fff1f2;color:#aa3541;box-shadow:0 0 0 4px rgba(220,95,104,.12)}
+.voice-entry-editor{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.7rem;margin-top:.8rem}.voice-entry-editor label{display:grid;gap:.38rem;color:#576278;font-size:.72rem;font-weight:750}.voice-entry-editor textarea{width:100%;min-height:70px;resize:vertical;border:1px solid #d7e2de;border-radius:10px;padding:.7rem;background:#fff;color:var(--ink);font:inherit}.voice-entry-panel.voice-ok{border-color:#88cfb8;background:#effaf6}.voice-entry-panel.voice-warning{border-color:#edcb91;background:#fff9ef}
+@media(max-width:620px){.voice-entry-heading{align-items:stretch;flex-direction:column}.voice-entry-heading p{font-size:.68rem}.voice-entry-editor{grid-template-columns:1fr}.voice-entry-editor button{width:100%}}
 
 
 /* Versione 4.9 - navigazione temporale e toolbar Home compatta */

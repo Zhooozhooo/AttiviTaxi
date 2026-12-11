@@ -1,7 +1,7 @@
 {
   "name": "AttiviTaxi",
   "short_name": "AttiviTaxi",
-  "description": "Home unificata con turni operativi, coerenza, chiusura mensile e stime fiscali taxi",
+  "description": "Gestione taxi offline-first con inserimento vocale assistito, calendario, turni, coerenza e stime fiscali",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,6 +1,6 @@
-# AttiviTaxi 6.0.3
+# AttiviTaxi 6.0.4
 
-PWA statica e offline-first per la gestione locale di un’attività taxi, aggiornata dalla versione 6.0.2.
+PWA statica e offline-first per la gestione locale di un’attività taxi, aggiornata dalla versione 6.0.3.
 
 ## Moduli
 
@@ -8,14 +8,20 @@ PWA statica e offline-first per la gestione locale di un’attività taxi, aggio
 - **Consuntivo** — stima fiscale, registro corrispettivi, controlli di coerenza e chiusura mensile.
 - **Impostazioni** — profilo, licenza, radiotaxi, PDF turni, ferie e permessi, seconda guida, promemoria e backup.
 
-## Correzioni 6.0.3
+## Novità 6.0.4
 
-- Il turno ufficiale resta sempre visibile nei giorni senza ferie o riposi, anche quando non risultano incassi.
-- Nei giorni passati senza incassi compare, accanto al turno, la voce grigia **Turno previsto senza incassi** con matita per registrare volontariamente Riposo Aggiuntivo, Malattia, Guasto o Altro.
-- L’editor non mostra più il box rosa “Classifica la giornata” ed è stato rinominato **Turno previsto senza incassi**.
-- Le anomalie dei controlli di coerenza sono evidenziate automaticamente in giallo nella vista Mese, senza dover avviare la chiusura.
-- I target gialli sono calcolati sui dati correnti e scompaiono automaticamente dopo la correzione.
-- Il clic su uno specifico alert mantiene un’evidenza più intensa sui giorni collegati.
+- Le evidenziazioni gialle del calendario compaiono soltanto dopo il clic su un alert nel Consuntivo.
+- Il giallo viene eliminato quando si lascia il calendario, si cambia periodo o si passa a un altro mese.
+- I nuovi pulsanti microfono permettono di compilare incassi e spese parlando in italiano.
+- Il riconoscimento prova a valorizzare importo, data, metodo, tipologia/categoria, stato, turno e nota.
+- La compilazione vocale non salva mai automaticamente: l’utente deve controllare i campi e premere **Salva**.
+- Nei browser senza riconoscimento diretto si può usare la dettatura della tastiera nel campo testuale di supporto.
+
+## Esempi vocali
+
+- `Incasso di 35 euro con Uber oggi, turno Mattina 2.`
+- `Spesa di 48 euro di carburante oggi pagata con carta.`
+- `Spesa pianificata di 220 euro per manutenzione il 18 dicembre.`
 
 ## Profilo demo
 
@@ -23,8 +29,12 @@ Il pulsante **Entra come utente di test** usa il profilo incorporato **Luca Bian
 
 ## Pubblicazione su GitHub Pages
 
-Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings → Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`. Dopo il deploy eseguire un ricaricamento completo per acquisire la cache `attivitaxi-v6.0.3`.
+Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings → Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`. Dopo il deploy eseguire un ricaricamento completo per acquisire la cache `attivitaxi-v6.0.4`.
+
+## Compatibilità vocale
+
+Il riconoscimento diretto usa `SpeechRecognition` / `webkitSpeechRecognition` quando disponibile e richiede il permesso del microfono. In Safari/PWA iPhone il supporto può variare; in quel caso il campo testuale consente di usare il microfono della tastiera iOS. La qualità dipende dal dispositivo, dal browser, dalla connessione e dal rumore ambientale.
 
 ## Avvertenze
 
-Turni, Riposo Comunale e Ferie Comunali automatiche seguono i dati ufficiali incorporati della D.D. QG/2926/2025. Le stime fiscali sono gestionali e devono essere verificate con il commercialista.
+Turni, Riposo Comunale e Ferie Comunali automatiche seguono i dati ufficiali incorporati della D.D. QG/2926/2025. Le stime fiscali sono gestionali e devono essere verificate con il commercialista. Utilizzare la funzione vocale solo a veicolo fermo.

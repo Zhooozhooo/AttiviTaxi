@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '6.0.3';
+  const APP_VERSION = '6.0.4';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -80,6 +80,8 @@
   let currentShiftPdf = null;
   let currentShiftPdfUrl = '';
   let closureCalendarFocus = null;
+  const SpeechRecognitionApi = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  let voiceRecognition = null;
 
   function loadStore() {
     try {
@@ -284,9 +286,9 @@
   function isMonthClosed(dateISO) { return !!state?.monthClosures?.[monthKeyForDate(dateISO)]?.closed; }
   function closureTargetsForDate(dateISO) {
     const month=monthKeyForDate(dateISO);
-    if(!month||state?.monthClosures?.[month]?.closed)return [];
-    const result=monthClosureChecks(month),focusKey=closureCalendarFocus?.month===month?closureCalendarFocus.key:'';
-    return result.checks.flatMap(check=>(check.targets||[]).map(target=>({...target,coherenceKey:check.key,focused:check.key===focusKey}))).filter(target=>target.date===dateISO);
+    if(!month||state?.monthClosures?.[month]?.closed||closureCalendarFocus?.month!==month)return [];
+    const check=monthClosureChecks(month).checks.find(item=>item.key===closureCalendarFocus.key);
+    return (check?.targets||[]).filter(target=>target.date===dateISO).map(target=>({...target,coherenceKey:check.key,focused:true}));
   }
   function periodTouchesClosedMonth(start,end=start) {
     if(!start)return false;
@@ -471,7 +473,8 @@
   $('#mobileLogoutBtn').addEventListener('click',logout);
 
   const viewInfo = { dashboard:['PANORAMICA','Home'], report:['PIANIFICAZIONE','Consuntivo'], settings:['PROFILO','Impostazioni'] };
-  function navigate(view) {
+  function navigate(view,{preserveCalendarFocus=false}={}) {
+    if(!preserveCalendarFocus)closureCalendarFocus=null;
     $$('.view').forEach(v => v.classList.toggle('active', v.id === `view-${view}`));
     $$('.nav-item[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
     $('#pageKicker').textContent = viewInfo[view][0]; $('#pageTitle').textContent = viewInfo[view][1];
@@ -538,6 +541,7 @@
   $$('.period-tab').forEach(btn => btn.addEventListener('click', () => {
     dashValues[dashPeriod] = $('#dashboardPicker').value;
     dashPeriod = btn.dataset.period;
+    if(dashPeriod!=='month')closureCalendarFocus=null;
     homeEntriesPage = 1;
     $$('.period-tab').forEach(x => x.classList.toggle('active', x === btn));
     setupDashboardPicker(); renderDashboard();
@@ -577,13 +581,15 @@
     const picker=$('#dashboardPicker');
     if((picker.min&&next<picker.min)||(picker.max&&next>picker.max)) return;
     dashValues[dashPeriod]=next; picker.value=next; homeEntriesPage=1;
+    if(closureCalendarFocus&&dashPeriod==='month'&&next!==closureCalendarFocus.month)closureCalendarFocus=null;
     updateDashboardNavigationState(); renderDashboard();
   }
   $('#dashboardPrev').addEventListener('click',()=>shiftDashboardPeriod(-1));
   $('#dashboardNext').addEventListener('click',()=>shiftDashboardPeriod(1));
-  $('#dashboardPicker').addEventListener('change', e => { dashValues[dashPeriod] = e.target.value; homeEntriesPage=1; updateDashboardNavigationState(); renderDashboard(); });
+  $('#dashboardPicker').addEventListener('change', e => { dashValues[dashPeriod] = e.target.value; if(closureCalendarFocus&&(dashPeriod!=='month'||e.target.value!==closureCalendarFocus.month))closureCalendarFocus=null; homeEntriesPage=1; updateDashboardNavigationState(); renderDashboard(); });
   function renderDashboard() {
     const value = dashValues[dashPeriod] || (dashPeriod==='day'?today:dashPeriod==='month'?currentMonth:currentYear);
+    if(closureCalendarFocus&&(dashPeriod!=='month'||value!==closureCalendarFocus.month))closureCalendarFocus=null;
     const d = totals(dashPeriod,value);
     $('#revenueTotalBadge').textContent = money(d.revenueTotal);
     $('#expenseTotalBadge').textContent = money(d.expenseTotal);
@@ -1034,7 +1040,7 @@
     closureCalendarFocus={key,month};
     dashValues.month=month;dashPeriod='month';homeEntriesPage=1;
     $$('.period-tab').forEach(button=>button.classList.toggle('active',button.dataset.period==='month'));
-    setupDashboardPicker();navigate('dashboard');renderDashboard();
+    setupDashboardPicker();navigate('dashboard',{preserveCalendarFocus:true});renderDashboard();
     setTimeout(()=>$('#homeMonthView').scrollIntoView({behavior:'smooth',block:'start'}),80);
     toast(`${check.count} ${check.count===1?'elemento evidenziato':'elementi evidenziati'} in giallo nel calendario.`);
   }
@@ -1274,6 +1280,166 @@
     toast('Profilo demo ripristinato ai dati iniziali.');
   });
 
+  function normalizedVoiceText(value) {
+    return String(value||'').toLocaleLowerCase('it-IT').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/\s+/g,' ').trim();
+  }
+  const italianUnits={zero:0,un:1,uno:1,una:1,due:2,tre:3,quattro:4,cinque:5,sei:6,sette:7,otto:8,nove:9,dieci:10,undici:11,dodici:12,tredici:13,quattordici:14,quindici:15,sedici:16,diciassette:17,diciotto:18,diciannove:19};
+  const italianTens=[['novant','novanta',90],['ottant','ottanta',80],['settant','settanta',70],['sessant','sessanta',60],['cinquant','cinquanta',50],['quarant','quaranta',40],['trent','trenta',30],['vent','venti',20]];
+  function italianNumberWord(word) {
+    if(Object.prototype.hasOwnProperty.call(italianUnits,word))return italianUnits[word];
+    for(const [root,full,value] of italianTens) {
+      if(word===full)return value;
+      if(word.startsWith(root)) {
+        const suffix=word.startsWith(full)?word.slice(full.length):word.slice(root.length);
+        if(Object.prototype.hasOwnProperty.call(italianUnits,suffix))return value+italianUnits[suffix];
+      }
+    }
+    const hundred=word.match(/^(?:(un|uno|due|tre|quattro|cinque|sei|sette|otto|nove))?cento(.+)?$/);
+    if(hundred) {
+      const multiplier=hundred[1]?italianUnits[hundred[1]]:1,remainder=hundred[2]?italianNumberWord(hundred[2]):0;
+      return remainder===null?null:multiplier*100+remainder;
+    }
+    if(word==='mille')return 1000;
+    return null;
+  }
+  function italianNumberPhrase(words) {
+    const tokens=Array.isArray(words)?words:normalizedVoiceText(words).split(' ');
+    let whole=0,decimal='',seen=false,afterComma=false;
+    for(const token of tokens) {
+      if(token==='e'&&!afterComma)continue;
+      if(token==='virgola'||token==='punto'){afterComma=true;continue;}
+      if(/^\d+(?:[.,]\d+)?$/.test(token)) {
+        const numeric=Number(token.replace(',','.'));if(!Number.isFinite(numeric))continue;
+        if(afterComma)decimal+=String(token).replace(/\D/g,'');else whole+=numeric;
+        seen=true;continue;
+      }
+      const value=italianNumberWord(token);if(value===null)continue;
+      if(afterComma)decimal+=String(value).padStart(value<10?1:2,'0');else whole+=value;
+      seen=true;
+    }
+    return seen?whole+(decimal?Number(`0.${decimal}`):0):null;
+  }
+  function extractVoiceAmount(text) {
+    const normalized=normalizedVoiceText(text);
+    let match=normalized.match(/(\d{1,6}(?:[.,]\d{1,2})?)\s*(?:€|euro|eur)\b/);
+    if(!match)match=normalized.match(/\b(?:€|euro|eur)\s*(\d{1,6}(?:[.,]\d{1,2})?)/);
+    let amount=match?Number(match[1].replace(',','.')):null;
+    const tokens=normalized.replace(/[,;:!?]/g,' ').split(/\s+/),euroIndex=tokens.findIndex(token=>['euro','eur','€'].includes(token));
+    if(amount===null&&euroIndex>0) {
+      const sequence=[];
+      for(let index=euroIndex-1;index>=0;index--) {
+        const token=tokens[index],numberLike=italianNumberWord(token)!==null||/^\d+(?:[.,]\d+)?$/.test(token)||['e','virgola','punto'].includes(token);
+        if(!numberLike)break;sequence.unshift(token);
+      }
+      amount=italianNumberPhrase(sequence);
+    }
+    if(amount===null) {
+      match=normalized.match(/\b(?:incasso|spesa|importo|totale)(?:\s+di)?\s+(\d{1,6}(?:[.,]\d{1,2})?)/);
+      if(match)amount=Number(match[1].replace(',','.'));
+    }
+    if(amount!==null&&euroIndex>=0) {
+      const centsIndex=tokens.findIndex((token,index)=>index>euroIndex&&/^centesim/.test(token));
+      if(centsIndex>euroIndex+1) {
+        const cents=italianNumberPhrase(tokens.slice(euroIndex+1,centsIndex).filter(token=>token!=='e'));
+        if(cents!==null&&cents>=0&&cents<100)amount=Math.floor(amount)+cents/100;
+      }
+    }
+    return Number.isFinite(amount)&&amount>0?Math.round(amount*100)/100:null;
+  }
+  function validVoiceDate(year,month,day) {
+    const date=new Date(year,month-1,day,12);
+    return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day?localISO(date):null;
+  }
+  function extractVoiceDate(text) {
+    const normalized=normalizedVoiceText(text),base=parseDate(today);
+    if(/\bl altro ieri\b/.test(normalized)){base.setDate(base.getDate()-2);return localISO(base);}
+    if(/\bieri\b/.test(normalized)){base.setDate(base.getDate()-1);return localISO(base);}
+    if(/\bdomani\b/.test(normalized)){base.setDate(base.getDate()+1);return localISO(base);}
+    if(/\boggi\b/.test(normalized))return today;
+    let match=normalized.match(/\b(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?\b/);
+    if(match){let year=match[3]?Number(match[3]):Number(currentYear);if(year<100)year+=2000;return validVoiceDate(year,Number(match[2]),Number(match[1]));}
+    const months={gennaio:1,febbraio:2,marzo:3,aprile:4,maggio:5,giugno:6,luglio:7,agosto:8,settembre:9,ottobre:10,novembre:11,dicembre:12};
+    match=normalized.match(/\b(?:il\s+)?(\d{1,2})\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)(?:\s+(\d{4}))?\b/);
+    return match?validVoiceDate(Number(match[3]||currentYear),months[match[2]],Number(match[1])):null;
+  }
+  function extractVoiceRevenueMethod(text) {
+    const value=normalizedVoiceText(text),matches=[['freenow',/\bfree\s*now\b/],['ittaxi',/\bit\s*taxi\b/],['wetaxi',/\bwe\s*taxi\b/],['chiamataxi',/\bchiama\s*taxi\b/],['apptaxi',/\bapp\s*taxi\b/],['uber',/\buber\b/],['cash',/\b(contanti|cash)\b/],['card',/\b(carta|bancomat|pos|credito|debito)\b/],['other',/\baltro\b/]];
+    return matches.find(([,pattern])=>pattern.test(value))?.[0]||null;
+  }
+  function extractVoiceExpenseCategory(text) {
+    const value=normalizedVoiceText(text),matches=[['F24 Inps',/\bf\s*24\s+inps\b/],['F24 Irpef',/\bf\s*24\s+irpef\b/],['F24 Inail',/\bf\s*24\s+inail\b/],['Carburante',/\b(carburante|benzina|diesel|gasolio|gpl|metano|rifornimento)\b/],['Canone',/\b(canone|abbonamento)\b/],['Manutenzione',/\b(manutenzione|tagliando|riparazione|officina)\b/],['Gomme',/\b(gomme|pneumatici)\b/],['Assicurazione',/\b(assicurazione|polizza|rc auto)\b/],['Lavaggio',/\b(lavaggio|autolavaggio)\b/],['Pedaggi',/\b(pedaggio|pedaggi|autostrada|telepass)\b/],['Commercialista',/\b(commercialista|contabilita)\b/],['Revisione',/\b(revisione|collaudo)\b/],['Altro',/\baltro\b/]];
+    return matches.find(([,pattern])=>pattern.test(value))?.[0]||null;
+  }
+  function extractVoiceExpenseStatus(text) {
+    const value=normalizedVoiceText(text);
+    if(/\b(annullata|annullato|cancellata|cancellato)\b/.test(value))return 'cancelled';
+    if(/\b(pianificata|pianificato|da pagare|scadenza)\b/.test(value))return 'planned';
+    if(/\b(pagata|pagato|saldato|saldata)\b/.test(value))return 'paid';
+    return null;
+  }
+  function extractVoiceShift(text) {
+    const value=normalizedVoiceText(text),matches=[['Mattina 1',/\bmattina\s*(1|uno|prima)\b/],['Mattina 2',/\bmattina\s*(2|due|seconda)\b/],['Pomeriggio 1',/\bpomeriggio\s*(1|uno|primo)\b/],['Pomeriggio 2',/\bpomeriggio\s*(2|due|secondo)\b/],['Seminotte',/\bseminotte\b/],['Notte',/\bnotte\b/],['Intermedio',/\bintermedio\b/],['Mattina fissa',/\bmattina\s+fissa\b/],['Pomeriggio fissa',/\bpomeriggio\s+fissa\b/],['Turno rosa',/\bturno\s+rosa\b/],['Turno spezzato',/\bturno\s+spezzato\b/],['Mattina',/\bmattina\b/],['Pomeriggio',/\bpomeriggio\b/]];
+    return matches.find(([,pattern])=>pattern.test(value))?.[0]||null;
+  }
+  function extractVoiceNote(text) {
+    const match=String(text||'').match(/\b(?:nota|note|descrizione)\s*[:\-]?\s*(.+)$/i);
+    return match?match[1].trim().slice(0,100):'';
+  }
+  function setVoiceField(name,value) {
+    if(value===null||value===undefined||value==='')return false;
+    const field=$(`#entryFields [name="${name}"]`);if(!field)return false;
+    field.value=String(value);field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));return true;
+  }
+  function resetVoicePanel(type,id='') {
+    const panel=$('#voiceEntryPanel'),enabled=!id&&(type==='revenue'||type==='expense');
+    panel.classList.toggle('hidden',!enabled);panel.classList.remove('voice-ok','voice-warning');
+    $('#voiceEntryEditor').classList.add('hidden');$('#voiceEntryTranscript').value='';
+    $('#voiceEntryStart').classList.remove('listening');$('#voiceEntryStart').disabled=false;$('#voiceEntryStart').innerHTML='<span aria-hidden="true">🎙</span> Compila con voce';
+    $('#voiceEntryStatus').textContent='Pronuncia importo, data, tipologia e metodo. Potrai controllare tutto prima di salvare.';
+  }
+  function applyVoiceTranscript() {
+    const text=$('#voiceEntryTranscript').value.trim(),type=$('#entryType').value,panel=$('#voiceEntryPanel'),status=$('#voiceEntryStatus');
+    panel.classList.remove('voice-ok','voice-warning');
+    if(!text){panel.classList.add('voice-warning');status.textContent='Inserisci o detta una frase prima di interpretarla.';return false;}
+    const amount=extractVoiceAmount(text),date=extractVoiceDate(text),note=extractVoiceNote(text),updated=[];
+    if(date&&setVoiceField('date',date))updated.push(`data ${dateLabel(date)}`);
+    if(amount&&setVoiceField('amount',amount))updated.push(`importo ${money(amount)}`);
+    if(type==='revenue') {
+      const method=extractVoiceRevenueMethod(text),shift=extractVoiceShift(text);
+      if(method&&setVoiceField('method',method))updated.push(`tipologia ${revenueMethod(method).label}`);
+      if(shift&&setVoiceField('shift',shift))updated.push(`turno ${shift}`);
+    } else if(type==='expense') {
+      const category=extractVoiceExpenseCategory(text),method=extractVoiceRevenueMethod(text),expenseMethod=method==='cash'?'cash':method==='card'?'card':null,statusValue=extractVoiceExpenseStatus(text);
+      if(category&&setVoiceField('category',category))updated.push(`categoria ${category}`);
+      if(expenseMethod&&setVoiceField('method',expenseMethod))updated.push(`metodo ${expenseMethod==='cash'?'Contanti':'Carta'}`);
+      if(statusValue&&setVoiceField('status',statusValue))updated.push(`stato ${expenseStatusMeta[statusValue].label}`);
+    }
+    if(note&&setVoiceField('note',note))updated.push('nota');
+    if(updated.length){panel.classList.add('voice-ok');status.textContent=`Compilati: ${updated.join(', ')}. Controlla i campi e premi Salva per confermare.`;return true;}
+    panel.classList.add('voice-warning');status.textContent='Non ho riconosciuto dati utilizzabili. Modifica il testo e premi “Interpreta testo”.';return false;
+  }
+  function stopVoiceRecognition() {
+    if(!voiceRecognition)return;
+    try{voiceRecognition.abort();}catch{}
+    voiceRecognition=null;
+    $('#voiceEntryStart')?.classList.remove('listening');
+  }
+  function beginVoiceEntry() {
+    const editor=$('#voiceEntryEditor'),status=$('#voiceEntryStatus'),start=$('#voiceEntryStart'),panel=$('#voiceEntryPanel');
+    editor.classList.remove('hidden');panel.classList.remove('voice-ok','voice-warning');
+    if(!SpeechRecognitionApi) {
+      panel.classList.add('voice-warning');status.textContent='Riconoscimento vocale diretto non disponibile: tocca il campo, usa il microfono della tastiera e poi premi “Interpreta testo”.';
+      $('#voiceEntryTranscript').focus();return;
+    }
+    stopVoiceRecognition();
+    const recognition=new SpeechRecognitionApi();voiceRecognition=recognition;recognition.lang='it-IT';recognition.continuous=false;recognition.interimResults=false;recognition.maxAlternatives=1;
+    recognition.onstart=()=>{start.disabled=true;start.classList.add('listening');start.innerHTML='<span aria-hidden="true">●</span> In ascolto…';status.textContent='Parla ora. Esempio: “Incasso di 35 euro con Uber oggi”.';};
+    recognition.onresult=event=>{const transcript=[...event.results].map(result=>result[0]?.transcript||'').join(' ').trim();$('#voiceEntryTranscript').value=transcript;applyVoiceTranscript();};
+    recognition.onerror=event=>{const messages={'not-allowed':'Permesso microfono negato.','service-not-allowed':'Servizio vocale non consentito.','no-speech':'Non ho rilevato la voce. Riprova o usa la dettatura della tastiera.','audio-capture':'Microfono non disponibile.',network:'Riconoscimento vocale non raggiungibile.'};panel.classList.add('voice-warning');status.textContent=messages[event.error]||'Dettatura non riuscita. Riprova o usa il campo di testo.';};
+    recognition.onend=()=>{if(voiceRecognition===recognition)voiceRecognition=null;start.disabled=false;start.classList.remove('listening');start.innerHTML='<span aria-hidden="true">🎙</span> Riprova';};
+    try{recognition.start();}catch{panel.classList.add('voice-warning');status.textContent='Impossibile avviare il microfono. Usa la dettatura della tastiera nel campo di testo.';}
+  }
+
   const fieldTemplates={
     revenue:item=>{const suggested=item.id?(item.shift||''):suggestedRevenueShift(item.date||today),method=item.method||'card'; return `<label>Data<input name="date" type="date" required value="${item.date||today}"></label><label>Importo lordo (€)<input name="amount" type="number" min="0.01" step="0.01" required inputmode="decimal" value="${item.amount||''}"></label><label>Tipologia incasso<select name="method">${Object.entries(revenueMethods).map(([key,meta])=>`<option value="${key}" ${method===key?'selected':''}>${meta.label}${meta.fee?` - fee ${meta.fee}%`:''}</option>`).join('')}</select><small id="revenueMethodHint" class="field-hint"></small></label><label>Turno<select name="shift" required><option value="">Seleziona turno</option>${revenueShiftOptions.map(x=>`<option value="${esc(x)}" ${suggested===x?'selected':''}>${esc(x)}</option>`).join('')}</select><small id="revenueShiftHint" class="field-hint"></small></label><div class="full coherence-hint" id="revenueCoherenceHint"></div><label class="full">Note<textarea name="note" maxlength="250" placeholder="Dettagli facoltativi sull'incasso">${esc(item.note||'')}</textarea></label>`;},
     expense:item=>{const date=item.date||today,status=item.id?expenseStatus(item.status):(date>today?'planned':'paid'),categories=item.category&&!expenseCategories.includes(item.category)?[item.category,...expenseCategories]:expenseCategories;return `<label>Data / scadenza<input name="date" type="date" required value="${date}"></label><label>Importo (€)<input name="amount" type="number" min="0.01" step="0.01" required inputmode="decimal" value="${item.amount||''}"></label><label>Categoria<select name="category">${categories.map(x=>`<option ${item.category===x?'selected':''}>${esc(x)}</option>`).join('')}</select><small class="field-hint">Seleziona la tipologia di costo per il riepilogo e il Consuntivo.</small></label><label>Stato<select name="status"><option value="planned" ${status==='planned'?'selected':''}>Pianificata</option><option value="paid" ${status==='paid'?'selected':''}>Pagata</option><option value="cancelled" ${status==='cancelled'?'selected':''}>Annullata</option></select><small id="expenseStatusHint" class="field-hint">${item.id?'Stato salvato: modificabile.':date>today?'Data futura: proposta Pianificata.':'Data odierna o passata: proposta Pagata.'} Solo le spese pagate riducono il margine.</small></label><label>Metodo<select name="method"><option value="card" ${item.method==='card'?'selected':''}>Carta</option><option value="cash" ${item.method==='cash'?'selected':''}>Contanti</option></select></label><label class="full">Nota<input name="note" maxlength="100" value="${esc(item.note||'')}" placeholder="Dettaglio facoltativo"></label>`;},
@@ -1308,6 +1474,7 @@
     else if(mode==='reduction') fields=`${hidden}<div class="calendar-edit-summary full"><strong>Ferie Comunale originaria</strong><span>${dateLabel(item.start)} → ${dateLabel(item.end)}. La modifica si applica in blocco all'intero periodo.</span></div><label>Nuovo periodo dal<input name="replacementStart" type="date" required value="${esc(item.replacementStart||item.start)}"></label><label>Nuovo periodo al<input name="replacementEnd" type="date" required value="${esc(item.replacementEnd||item.end)}"></label><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
     else fields=`${hidden}<label class="full calendar-edit-classification">Stato effettivo della giornata<select name="absenceType"><option value="additionalRest" ${item.absenceType==='additionalRest'?'selected':''}>Riposo Aggiuntivo</option><option value="sick" ${item.absenceType==='sick'?'selected':''}>Malattia</option><option value="breakdown" ${item.absenceType==='breakdown'?'selected':''}>Guasto</option><option value="other" ${item.absenceType==='other'?'selected':''}>Altro</option></select><small class="field-hint">Il turno ufficiale resta visibile finché non registri uno stato alternativo.</small></label><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
     $('#entryType').value='exception';$('#entryId').value=item.id||'';$('#entryFields').innerHTML=fields;
+    resetVoicePanel('exception',item.id||'calendar');
     $('#modalKicker').textContent='CALENDARIO';
     $('#modalTitle').textContent=mode==='shift'?'Scheda turno':mode==='work'?'Lavoro autorizzato durante il riposo':mode==='reduction'?'Ferie comunale sostitutiva':'Turno previsto senza incassi';
     $('#deleteEntry').classList.toggle('hidden',mode==='shift'||!item.id);
@@ -1324,6 +1491,7 @@
     const item=id?list.find(x=>x.id===id)||{}:{};
     if(id&&periodTouchesClosedMonth(item.date||item.start,item.date||item.end||item.start))return toast('Il mese è chiuso. Riaprilo dal Consuntivo per modificare questo elemento.');
     $('#entryType').value=type; $('#entryId').value=id; $('#entryFields').innerHTML=fieldTemplates[type](item);
+    resetVoicePanel(type,id);
     $('#modalKicker').textContent=type==='holiday'||type==='exception'?'CALENDARIO':'MOVIMENTO';
     const names={revenue:'incasso',expense:'spesa',holiday:'periodo di ferie',exception:'eccezione'};
     const newLabels={revenue:'Nuovo incasso',expense:'Nuova spesa',holiday:'Nuovo periodo di ferie',exception:'Nuova eccezione'};
@@ -1358,7 +1526,10 @@
     }
   }
   $('#quickRevenue').addEventListener('click',()=>openEntry('revenue')); $('#quickExpense').addEventListener('click',()=>openEntry('expense')); $('#addHoliday').addEventListener('click',()=>openEntry('holiday'));
-  $('#closeModal').addEventListener('click',()=>$('#entryDialog').close()); $('#cancelModal').addEventListener('click',()=>$('#entryDialog').close());
+  $$('[data-voice-entry]').forEach(button=>button.addEventListener('click',()=>{openEntry(button.dataset.voiceEntry);beginVoiceEntry();}));
+  $('#voiceEntryStart').addEventListener('click',beginVoiceEntry);$('#voiceEntryApply').addEventListener('click',applyVoiceTranscript);
+  const closeEntryDialog=()=>{stopVoiceRecognition();$('#entryDialog').close();};
+  $('#closeModal').addEventListener('click',closeEntryDialog); $('#cancelModal').addEventListener('click',closeEntryDialog);$('#entryDialog').addEventListener('close',stopVoiceRecognition);
   document.addEventListener('click',e=>{const calendarEdit=e.target.closest('[data-calendar-edit]');if(calendarEdit&&!calendarEdit.closest('#homeMonthGrid'))openCalendarEdit(calendarEdit.dataset.calendarEdit,calendarEdit.dataset.date,{id:calendarEdit.dataset.id||'',holidayId:calendarEdit.dataset.holidayId||''});const btn=e.target.closest('[data-edit]'); if(btn&&!btn.closest('#homeMonthGrid')) openEntry(btn.dataset.edit,btn.dataset.id); const link=e.target.closest('[data-view-link]'); if(link) navigate(link.dataset.viewLink);});
   $('#entryForm').addEventListener('submit',e=>{
     e.preventDefault(); const type=$('#entryType').value,id=$('#entryId').value; const fd=Object.fromEntries(new FormData(e.currentTarget));
@@ -1394,7 +1565,7 @@
       dashPeriod='day'; dashValues.day=fd.date; homeTypeFilter='all';
       $$('.period-tab').forEach(button=>button.classList.toggle('active',button.dataset.period==='day'));
     }
-    save(); populateReportYears(); renderAll(); checkExpenseReminders({announce:false}); $('#entryDialog').close();
+    save(); populateReportYears(); renderAll(); checkExpenseReminders({announce:false}); stopVoiceRecognition(); $('#entryDialog').close();
     if(type==='revenue'||type==='expense') navigate('dashboard');
     toast(id?'Modifica salvata.':'Elemento aggiunto.');
   });
