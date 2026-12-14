@@ -4,7 +4,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '6.0.6';
+  const APP_VERSION = '6.0.7';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -262,7 +262,7 @@
     return `${pad(Math.floor(total/60))}:${pad(total%60)}`;
   }
   function defaultShiftTimes(dateISO,shift=shiftForDate(dateISO)) {
-    let raw=String(shift?.hours||'');
+    let raw=String(shift?.hours||'').replace(/[–—]/g,'-').replace(/\s+/g,'');
     if(!/(\d{2}:\d{2})-(\d{2}:\d{2})/.test(raw)) {
       const standardTurn=Number(shift?.turn)||(shiftRules?.SHIFT_NAMES||[]).indexOf(String(shift?.name||'').trim())+1;
       if(standardTurn>0)raw=String(shiftRules?.hoursForTurn?.(dateISO,standardTurn)||'');
@@ -777,14 +777,10 @@
     $('#homeYearGrid').innerHTML=monthNames.map((_,index)=>homeYearMonth(value,index,maxPrimary)).join('');
   }
   function renderHomeIndicators() {
-    const value=homePeriodValue(),data=homeTransactionTotals(dashPeriod,value);
-    const items=[
-      ['Incassi',money(data.revenue),'revenue'],
-      ['Spese pagate',money(data.paid),'expense'],
-      ['Saldo',money(data.net),'net']
-    ].filter(([, ,kind])=>homeTypeFilter==='all'||(homeTypeFilter==='revenues'?kind==='revenue':kind==='expense'));
-    const node=$('#homePeriodIndicators');
-    if(node)node.innerHTML=items.map(([label,amount,kind])=>`<div class="home-mini-indicator ${kind}"><span>${label}</span><strong>${amount}</strong></div>`).join('');
+    const node=$('#homePeriodIndicators');if(!node)return;
+    const data=homeTransactionTotals(dashPeriod,homePeriodValue());
+    const items=[['Incassi',data.revenue,'income'],['Spese pagate',data.paid,'cost'],['Saldo',data.net,'balance']];
+    node.innerHTML=items.map(([label,value,kind])=>`<div class="home-mini-indicator ${kind}"><span>${label}</span><strong>${money(value)}</strong></div>`).join('');
   }
   function renderHomeViews() {
     $('#homeDayView').classList.toggle('hidden',dashPeriod!=='day');
@@ -1523,7 +1519,7 @@
     const hidden=`<input name="kind" type="hidden" value="${esc(item.kind)}"><input name="start" type="hidden" value="${esc(item.start)}"><input name="end" type="hidden" value="${esc(item.end)}">${item.sourceHolidayId?`<input name="sourceHolidayId" type="hidden" value="${esc(item.sourceHolidayId)}">`:''}`;
     let fields='';
     if(mode==='shift') {
-      const planned=shiftForDate(dateISO),selectedShift=item.shift||planned?.name||'',times=defaultShiftTimes(dateISO,{name:selectedShift,hours:selectedShift===planned?.name?planned?.hours:''}),start=item.startTime||times.start,end=item.endTime||times.end,closed=!!item.closed;
+      const planned=shiftForDate(dateISO),selected=item.shift||planned?.name||'',times=defaultShiftTimes(dateISO,{name:selected,hours:selected===planned?.name?planned?.hours:''}),start=item.startTime||times.start,end=item.endTime||times.end,closed=!!item.closed;
       const status=item.id?(closed?'Chiuso':'Aperto'):'Non specificato';
       fields=`${hidden}<input name="closed" type="hidden" value="${closed?'1':'0'}"><label class="full">Turno<select name="shift" required aria-label="Turno · ${esc(status)} · ${esc(dateLabel(dateISO))}">${revenueShiftOptions.map(value=>`<option value="${esc(value)}" ${item.shift===value?'selected':''}>${esc(value)}</option>`).join('')}</select></label><div class="shift-time-grid full"><label>Ora di inizio<input name="startTime" type="time" required value="${esc(start)}"></label><label>Ora di fine<input name="endTime" type="time" required value="${esc(end)}"></label></div>${times.limited?`<small class="shift-limit-hint full">Seconda guida: massimo ${times.limitHours.toLocaleString('it-IT')} ore in questa giornata.</small>`:''}<label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
     }
