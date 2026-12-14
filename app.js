@@ -4,7 +4,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '6.0.8';
+  const APP_VERSION = '6.0.9';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -262,18 +262,19 @@
     return `${pad(Math.floor(total/60))}:${pad(total%60)}`;
   }
   function defaultShiftTimes(dateISO,shift=shiftForDate(dateISO)) {
-    const label=String(shift?.name||'').trim();
-    const names=shiftRules?.SHIFT_NAMES||[];
-    const explicit=Number(shift?.turn);
-    const byName=names.findIndex(x=>String(x).toLowerCase()===label.toLowerCase())+1;
-    const byCode=Number((label.match(/\bT([1-7])\b/i)||[])[1]);
-    const turn=(explicit>=1&&explicit<=7?explicit:byName||byCode||0);
-    const official=turn?String(shiftRules?.hoursForTurn?.(dateISO,turn)||''):'';
-    const raw=(official||String(shift?.hours||'')).replace(/[–—]/g,'-').replace(/\s+/g,'');
-    const match=raw.match(/(\d{1,2}:\d{2})-(\d{1,2}:\d{2})/);
-    let start=match?match[1].padStart(5,'0'):'',end=match?match[2].padStart(5,'0'):'';
-    if(end==='24:00')end='00:00';
-    const settings=state?.settings||{},limited=settings.appUserRole==='secondDriver'&&dateISO>=settings.secondDriverLimitStart&&dateISO<=settings.secondDriverLimitEnd;
+    const settings=state?.settings||{};
+    const mode=settings.shiftMode;
+    let start='',end='';
+    if(mode==='morning'){start='07:00';end='15:00';}
+    else if(mode==='afternoon'){start='15:00';end='23:00';}
+    else {
+      const label=String(shift?.name||'').trim(),names=shiftRules?.SHIFT_NAMES||[];
+      const number=Number(shift?.turn)||names.findIndex(n=>String(n).toLowerCase()===label.toLowerCase())+1||Number((label.match(/T([1-7])/i)||[])[1]);
+      const raw=String((number>=1&&number<=7?shiftRules?.hoursForTurn?.(dateISO,number):'')||shift?.hours||'').replace(/[–—]/g,'-').replace(/\s+/g,'');
+      const match=raw.match(/(\d{1,2}:\d{2})-(\d{1,2}:\d{2})/);
+      if(match){start=match[1].padStart(5,'0');end=match[2].padStart(5,'0').replace('24:00','00:00');}
+    }
+    const limited=settings.appUserRole==='secondDriver'&&dateISO>=settings.secondDriverLimitStart&&dateISO<=settings.secondDriverLimitEnd;
     if(limited&&start)end=addHoursToTime(start,settings.secondDriverDailyLimitHours||4);
     return {start,end,limited,limitHours:Number(settings.secondDriverDailyLimitHours)||4};
   }
@@ -782,13 +783,12 @@
   }
   function renderHomeIndicators() {
     const node=$('#homePeriodIndicators');if(!node)return;
-    const data=homeTransactionTotals(dashPeriod,homePeriodValue());
-    const items=[['Incassi',data.revenue,'income'],['Spese pagate',data.paid,'cost'],['Saldo',data.net,'balance']];
-    const closed=(state.shiftExceptions||[]).filter(x=>x.kind==='shift'&&(x.closed===true||x.closed==='1'||x.closed===1)&&inPeriod(x.start,dashPeriod,homePeriodValue()));
-    const uniqueDays=new Set(closed.map(x=>x.start));
-    const hours=closed.reduce((sum,x)=>sum+shiftDurationHours(x.startTime,x.endTime),0);
-    items.push(['Giorni lavorati',uniqueDays.size,'workdays'],['Ore lavorate',Math.round(hours*100)/100,'workhours']);
-    node.innerHTML=items.map(([label,value,kind])=>`<div class="home-mini-indicator ${kind}"><span>${label}</span><strong>${kind==='workdays'?value:kind==='workhours'?value.toLocaleString('it-IT',{maximumFractionDigits:2})+' h':money(value)}</strong></div>`).join('');
+    const period=homePeriodValue(),data=homeTransactionTotals(dashPeriod,period);
+    const records=(state.shiftExceptions||[]).filter(x=>x.kind==='shift'&&(x.closed===true||x.closed==='1'||x.closed===1)&&inPeriod(x.start,dashPeriod,period));
+    const days=new Set(records.map(x=>x.start)).size;
+    const hours=records.reduce((sum,x)=>sum+shiftDurationHours(x.startTime,x.endTime),0);
+    const items=[['Giorni lavorati',String(days),'work'],['Ore lavorate',hours.toLocaleString('it-IT',{maximumFractionDigits:2})+' h','work'],['Incassi',money(data.revenue),'income'],['Spese pagate',money(data.paid),'cost'],['Saldo',money(data.net),'balance']];
+    node.innerHTML=items.map(([label,value,kind])=>`<div class="home-mini-indicator ${kind}"><span>${label}</span><strong>${value}</strong></div>`).join('');
   }
   function renderHomeViews() {
     $('#homeDayView').classList.toggle('hidden',dashPeriod!=='day');
@@ -1527,9 +1527,9 @@
     const hidden=`<input name="kind" type="hidden" value="${esc(item.kind)}"><input name="start" type="hidden" value="${esc(item.start)}"><input name="end" type="hidden" value="${esc(item.end)}">${item.sourceHolidayId?`<input name="sourceHolidayId" type="hidden" value="${esc(item.sourceHolidayId)}">`:''}`;
     let fields='';
     if(mode==='shift') {
-      const planned=shiftForDate(dateISO),selected=item.shift||planned?.name||'',times=defaultShiftTimes(dateISO,{name:selected,hours:selected===planned?.name?planned?.hours:''}),start=item.startTime||times.start,end=item.endTime||times.end,closed=!!item.closed;
+      const planned=shiftForDate(dateISO),chosen=item.shift||planned?.name||'',times=defaultShiftTimes(dateISO,{name:chosen,hours:chosen===planned?.name?planned?.hours:''}),start=item.startTime||times.start,end=item.endTime||times.end,closed=!!item.closed;
       const status=item.id?(closed?'Chiuso':'Aperto'):'Non specificato';
-      fields=`${hidden}<input name="closed" type="hidden" value="${closed?'1':'0'}"><label class="full">Turno<select name="shift" required aria-label="Turno · ${esc(status)} · ${esc(dateLabel(dateISO))}">${revenueShiftOptions.map(value=>`<option value="${esc(value)}" ${item.shift===value?'selected':''}>${esc(value)}</option>`).join('')}</select></label><div class="shift-time-grid full"><label>Ora di inizio<input name="startTime" type="text" inputmode="numeric" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" placeholder="HH:MM" required value="${esc(start)}"></label><label>Ora di fine<input name="endTime" type="text" inputmode="numeric" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" placeholder="HH:MM" required value="${esc(end)}"></label></div>${times.limited?`<small class="shift-limit-hint full">Seconda guida: massimo ${times.limitHours.toLocaleString('it-IT')} ore in questa giornata.</small>`:''}<label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
+      fields=`${hidden}<input name="closed" type="hidden" value="${closed?'1':'0'}"><label class="full">Turno<select name="shift" required aria-label="Turno · ${esc(status)} · ${esc(dateLabel(dateISO))}">${revenueShiftOptions.map(value=>`<option value="${esc(value)}" ${item.shift===value?'selected':''}>${esc(value)}</option>`).join('')}</select></label><div class="shift-time-grid full"><label>Ora di inizio<input name="startTime" type="text" inputmode="numeric" placeholder="HH:MM" maxlength="5" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" required value="${esc(start)}"></label><label>Ora di fine<input name="endTime" type="text" inputmode="numeric" placeholder="HH:MM" maxlength="5" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" required value="${esc(end)}"></label></div>${times.limited?`<small class="shift-limit-hint full">Seconda guida: massimo ${times.limitHours.toLocaleString('it-IT')} ore in questa giornata.</small>`:''}<label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
     }
     else if(mode==='work') fields=`${hidden}<div class="calendar-edit-summary full"><strong>Lavoro autorizzato durante il riposo</strong><span>${dateLabel(item.start)}${item.end!==item.start?` → ${dateLabel(item.end)}`:''}. Salvando, il Riposo Comunale sarà derogato e mostrato in fuxia.</span></div><label class="full">Nota / autorizzazione<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Es. autorizzazione comunale"></label>`;
     else if(mode==='reduction') fields=`${hidden}<div class="calendar-edit-summary full"><strong>Ferie Comunale originaria</strong><span>${dateLabel(item.start)} → ${dateLabel(item.end)}. La modifica si applica in blocco all'intero periodo.</span></div><label>Nuovo periodo dal<input name="replacementStart" type="date" required value="${esc(item.replacementStart||item.start)}"></label><label>Nuovo periodo al<input name="replacementEnd" type="date" required value="${esc(item.replacementEnd||item.end)}"></label><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
@@ -1544,11 +1544,11 @@
       const shiftField=$('#entryFields [name="shift"]'),startField=$('#entryFields [name="startTime"]'),endField=$('#entryFields [name="endTime"]');
       const propose=()=>{const suggested=defaultShiftTimes(dateISO,{name:shiftField.value});startField.value=suggested.start;endField.value=suggested.end;};
       if(!startField.value||!endField.value)propose();
-      const resetButton=document.createElement('button');resetButton.type='button';resetButton.className='secondary shift-reset-hours';resetButton.textContent='Ripristina orario previsto';
-      endField.closest('.shift-time-grid').insertAdjacentElement('afterend',resetButton);
-      resetButton.addEventListener('click',propose);
+      const reset=document.createElement('button');reset.type='button';reset.className='secondary shift-reset-hours';reset.textContent='Ripristina orario previsto';
+      endField.closest('.shift-time-grid').insertAdjacentElement('afterend',reset);
+      reset.addEventListener('click',propose);
+      [startField,endField].forEach(field=>field.addEventListener('blur',()=>{const digits=field.value.replace(/\D/g,'');if(digits.length===4)field.value=digits.slice(0,2)+':'+digits.slice(2);}));
       let timesEdited=false;
-      [startField,endField].forEach(field=>field.addEventListener('blur',()=>{const digits=field.value.replace(/\D/g,'');if(digits.length===4)field.value=digits.slice(0,2)+':'+digits.slice(2); }));
       startField.addEventListener('input',()=>{timesEdited=true;});endField.addEventListener('input',()=>{timesEdited=true;});
       shiftField.addEventListener('change',()=>{
         if(timesEdited&&startField.value&&endField.value)return;
