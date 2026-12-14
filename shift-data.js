@@ -1,3 +1,4 @@
+
 (() => {
   'use strict';
 
@@ -130,3 +131,4 @@
 
   window.TAXI_SHIFT_RULES={SCHEDULE_START,SCHEDULE_END,ROTATION,SHIFT_NAMES,WEEKDAY_HOURS,WEEKEND_HOURS,REDUCTION_HOURS,groupForLicense,getShift,hoursForTurn,mandatoryRestPeriods,weeklyRestRegime,weeklyRestBand,weeklyRestForDate,addDays,saturdayFor};
 })();
+
