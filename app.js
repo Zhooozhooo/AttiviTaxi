@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '7.0.1';
+  const APP_VERSION = '7.0.2';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -1314,13 +1314,6 @@
     if(!confirm(`Eliminare definitivamente il profilo ${userEmail} e tutti i suoi dati?`)) return;
     try { await shiftPdfRecord('delete'); } catch {}
     delete store.accounts[userEmail]; persistStore(); localStorage.removeItem(SESSION_KEY); userEmail=''; state=null; showAuth(); toast('Profilo eliminato.');
-  });
-  $('#loadDemo').addEventListener('click',()=>{
-    if((state.revenues.length||state.expenses.length) && !confirm('Aggiungere i dati dimostrativi a quelli esistenti?')) return;
-    const day=n=>{const d=new Date(); d.setDate(d.getDate()-n); return localISO(d)};
-    state.revenues.push({id:uuid(),date:day(0),amount:145,method:'card',shift:'Mattina 1',note:'Servizi in città'},{id:uuid(),date:day(0),amount:82,method:'cash',shift:'Pomeriggio 1',note:''},{id:uuid(),date:day(1),amount:196,method:'card',shift:'Mattina 2',note:'Servizi aeroporto'},{id:uuid(),date:day(2),amount:114,method:'other',shift:'Intermedio',note:''});
-    state.expenses.push({id:uuid(),date:day(1),amount:48,category:'Carburante',status:'paid',method:'card',note:'Rifornimento'},{id:uuid(),date:day(5),amount:220,category:'Manutenzione',status:'planned',method:'card',note:'Tagliando'});
-    save(); populateReportYears(); renderAll(); toast('Dati dimostrativi caricati.');
   });
   $('#resetDemoProfile').addEventListener('click',()=>{
     if(!isCurrentTestAccount()||!TEST_PROFILE?.data) return toast('Il ripristino è disponibile solo per il profilo di test.');

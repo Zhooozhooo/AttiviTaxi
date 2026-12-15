@@ -1,4 +1,4 @@
-# AttiviTaxi 7.0.1
+# AttiviTaxi 7.0.2
 
 PWA statica e offline-first per la gestione locale di un’attività taxi, aggiornata dal rilascio precedente.
 
@@ -7,6 +7,13 @@ PWA statica e offline-first per la gestione locale di un’attività taxi, aggio
 - **Home** — viste Giorno, Mese e Anno, calendario unificato, composizione e movimenti.
 - **Consuntivo** — stima fiscale, registro corrispettivi, controlli di coerenza e chiusura mensile.
 - **Impostazioni** — profilo, licenza, radiotaxi, PDF turni, ferie e permessi, seconda guida, promemoria e backup.
+
+## Novità 7.0.2
+
+- Rimossa la voce «Carica dati dimostrativi»; rimane «Ripristina dati demo» solo per l’utente di test.
+- Dataset demo: riposo nei fine settimana (senza duplicare riposi o ferie comunali), altre due settimane di ferie personali (11–15 maggio e 2–6 novembre 2026), nessun incasso o scheda turno nelle giornate di assenza.
+- Metodi degli incassi distribuiti per singolo movimento con seed pseudocasuale riproducibile: Carta, Contanti, Uber, FreeNow, ITTaxi, WeTaxi, ChiamaTaxi, AppTaxi e Altro; più tipologie nei giorni con più incassi.
+- Per vedere la nuova simulazione in un profilo demo già esistente, usare «Ripristina dati demo», che sovrascrive soltanto i dati demo dopo conferma.
 
 ## Novità 7.0.1
 
@@ -56,7 +63,7 @@ Il pulsante **Entra come utente di test** usa il profilo incorporato **Luca Bian
 
 ## Pubblicazione su GitHub Pages
 
-Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings → Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`. Dopo il deploy eseguire un ricaricamento completo per acquisire la cache `attivitaxi-v7.0.1`.
+Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings → Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`. Dopo il deploy eseguire un ricaricamento completo per acquisire la cache `attivitaxi-v7.0.2`.
 
 ## Compatibilità vocale
 

@@ -1,0 +1,41 @@
+{
+  "seedVersion": "demo-licenza-4578-2026-v7.0.2",
+  "oldRevenues": 586,
+  "revenues": 429,
+  "removedRevenues": 157,
+  "oldShifts": 293,
+  "shifts": 213,
+  "removedShifts": 80,
+  "newExtraRestDays": 73,
+  "coveredWeekends": 100,
+  "vacationsAdded": [
+    [
+      "2026-05-11",
+      "2026-05-15",
+      "Ferie aggiuntive di maggio"
+    ],
+    [
+      "2026-11-02",
+      "2026-11-06",
+      "Ferie aggiuntive di novembre"
+    ]
+  ],
+  "personalVacationDays": 20,
+  "personalPermissions": 2,
+  "officialRestDays": 25,
+  "methods": {
+    "apptaxi": 17,
+    "card": 96,
+    "cash": 101,
+    "chiamataxi": 27,
+    "freenow": 35,
+    "ittaxi": 48,
+    "other": 9,
+    "uber": 59,
+    "wetaxi": 37
+  },
+  "multiRevenueDays": 132,
+  "uniqueRevenueDays": 186,
+  "closedMonths": 11,
+  "revenueSum": 42649.72
+}
