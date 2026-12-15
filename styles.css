@@ -454,3 +454,22 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
 .home-period-picker .home-picker-controls input.formatted-day::-webkit-datetime-edit{color:transparent}
 .dashboard-date-display{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;font-size:clamp(10px,1.2vw,14px);color:var(--ink);font-weight:700;max-width:calc(100% - 46px);overflow:hidden;text-overflow:clip}
 .home-period-picker .home-picker-controls input.formatted-day::-webkit-calendar-picker-indicator{opacity:0}
+
+/* 7.0.3 — unico font del selettore centrale in tutte e tre le viste.
+   Il testo nativo è trasparente, ma input date/month/number resta operativo. */
+.home-period-picker .home-picker-controls input.formatted-picker,
+.home-period-picker .home-picker-controls input.formatted-picker::-webkit-datetime-edit{
+  color:transparent!important;-webkit-text-fill-color:transparent!important;
+}
+.home-period-picker .home-picker-controls input.formatted-picker{font-size:16px!important}
+.home-period-picker .home-picker-controls input.formatted-picker::-webkit-inner-spin-button{
+  opacity:0;
+}
+.home-period-picker .dashboard-date-display{
+  display:block;font-size:clamp(10px,1.05vw,14px)!important;line-height:1.1;
+  font-weight:700;max-width:calc(100% - 40px);overflow:visible;text-overflow:clip;
+}
+.home-annual-month-card{min-height:112px;gap:.65rem}
+.home-annual-month-card .annual-absence-summary{align-content:start}
+.annual-absence-summary em.worked{background:#e2f6ec;color:#146f4b}
+.annual-absence-summary em.sick{background:#ffe9e9;color:#9d3434}

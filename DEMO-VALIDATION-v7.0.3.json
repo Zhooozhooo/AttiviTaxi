@@ -1,0 +1,46 @@
+{
+  "seedVersion": "demo-licenza-4578-2026-v7.0.3",
+  "workedDays": 213,
+  "revenueItems": 1811,
+  "fuelExpenses": 213,
+  "otherExpensesPreserved": 63,
+  "revenueDayTotals": {
+    "minimum": 250.89,
+    "maximum": 299.81
+  },
+  "individualRevenue": {
+    "minimum": 20.0,
+    "maximum": 50.0
+  },
+  "fuelAmounts": {
+    "minimum": 20.11,
+    "maximum": 34.99
+  },
+  "methods": {
+    "apptaxi": 198,
+    "card": 209,
+    "cash": 197,
+    "chiamataxi": 206,
+    "freenow": 200,
+    "ittaxi": 202,
+    "other": 204,
+    "uber": 200,
+    "wetaxi": 195
+  },
+  "nonFuelCategories": {
+    "Altro": 13,
+    "Assicurazione": 1,
+    "Canone": 12,
+    "Commercialista": 1,
+    "F24 Inail": 1,
+    "F24 Inps": 3,
+    "F24 Irpef": 2,
+    "Gomme": 1,
+    "Lavaggio": 24,
+    "Manutenzione": 4,
+    "Revisione": 1
+  },
+  "revenueSum": 58900.48,
+  "workDaysWithRevenueAndFuel": 213,
+  "closedMonths": 11
+}
