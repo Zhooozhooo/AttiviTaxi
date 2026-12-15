@@ -1,0 +1,70 @@
+[
+  {
+    "file": ".nojekyll",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "file": "AttiviTaxi-Standalone-v6.0.5.html",
+    "sha256": "8e10d2709b07364197c71f2e344d07e10a18927f8a7b2d842f850ee88153a2e8"
+  },
+  {
+    "file": "CHANGELOG-v6.0.5.md",
+    "sha256": "c60b7eb1fe2a42da9c3c7a4ccdabaf14edd0179f0d07e15dce7807e7f5cf6255"
+  },
+  {
+    "file": "GITHUB-PAGES.md",
+    "sha256": "951788394f895633eb4d8422766988b9c80bba6e2084476cadee246d037c5e7d"
+  },
+  {
+    "file": "README.md",
+    "sha256": "73629aa680a0f96a9c6154ff2426b6c62b0fadd582e5afa240056018e5f9d52b"
+  },
+  {
+    "file": "VERIFICA-v6.0.5.md",
+    "sha256": "1ce08a371eb1a28233e31c720b75cfd932a9ff27bb66fcddb8b3436265004378"
+  },
+  {
+    "file": "app.js",
+    "sha256": "cd127c385fbdc9547af44a6c9d8abfece34fac2ea2460539409a24dc0086c203"
+  },
+  {
+    "file": "icon-192.png",
+    "sha256": "2b7755e5120d0f5a615d2569df5b77af7101c8ddd8771796e4f99e50a14d6e4e"
+  },
+  {
+    "file": "icon-512.png",
+    "sha256": "0bfa3d4d0b7f52d74cd59d956d423b5e3a30d2e05b50aa16227cc0aa8a75141b"
+  },
+  {
+    "file": "index.html",
+    "sha256": "9e790d9e41fa4dbb6d8f830faa880f95b7e103cda67976fffaa5002bdc638c7d"
+  },
+  {
+    "file": "logo-attivitaxi.png",
+    "sha256": "c30bb9c6d9384ae97b2c9d73fab79ab7a967c161fcd3cafe5be2ff8ac7e85067"
+  },
+  {
+    "file": "manifest.webmanifest",
+    "sha256": "36d85ae2272ad2aaf8b93e154b17eaa1acc1778944ec2648eb99756422e2cc21"
+  },
+  {
+    "file": "shift-data.js",
+    "sha256": "7a383ca50726b85d36dcbfaedbf4bfdd9a3ccf9086858c4f5449b31bc945a646"
+  },
+  {
+    "file": "styles.css",
+    "sha256": "3cd85f55d5ae3a785aa3f4332271a35b9913e620c2b4a94802de52ee33cf62f9"
+  },
+  {
+    "file": "sw.js",
+    "sha256": "8aff6488709206a07e9edd9b79784666302e3b8489f2d3e129a18e0118ea1d34"
+  },
+  {
+    "file": "test-data.js",
+    "sha256": "9640476d534c7ce3b5b97edd0a3561d1cb2ab09c692bcf7346131b24ea546b95"
+  },
+  {
+    "file": "turni-ufficiali-2026.pdf",
+    "sha256": "20f2aa00ab1ddd55b669e9ca70a1dc3288f611df0db75b85d4be8d4cf469c293"
+  }
+]

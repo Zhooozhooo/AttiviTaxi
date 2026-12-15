@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '6.0.5';
+  const APP_VERSION = '7.0.0';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -73,6 +73,23 @@
   let state = null;
   let dashPeriod = 'day';
   const dashValues = {day: today, month: currentMonth, year: currentYear};
+  let referenceDay = today;
+  function clampReference(year,month,day) {
+    const last=new Date(year,month,0,12).getDate();
+    return `${year}-${pad(month)}-${pad(Math.min(day,last))}`;
+  }
+  function setReferenceDay(iso) {
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(iso)))return;
+    const [y,m,d]=iso.split('-').map(Number);
+    if(m<1||m>12||d<1||d>new Date(y,m,0,12).getDate())return;
+    referenceDay=iso; dashValues.day=iso;dashValues.month=iso.slice(0,7);dashValues.year=iso.slice(0,4);
+  }
+  function moveReferenceToPeriod(period,value) {
+    if(period==='day')return setReferenceDay(value);
+    const year=Number(period==='year'?value:value.slice(0,4)),month=period==='month'?Number(value.slice(5,7)):Number(referenceDay.slice(5,7));
+    if(year<2000||year>9999||month<1||month>12)return;
+    setReferenceDay(clampReference(year,month,Number(referenceDay.slice(8,10))));
+  }
   let homeTypeFilter = 'all';
   let homeEntryCategoryFilter = 'all';
   let homeEntriesPage = 1;
@@ -110,7 +127,7 @@
     return {
       version: APP_VERSION,
       revenues: [], expenses: [], holidays: [], shiftExceptions:[], monthClosures:{}, reminderLog:{},
-       settings: {name, firstName:'', lastName:'', taxCode:'', businessMode:'cooperative', vatNumber:'', radioTaxi:[], address:'', business:'', currency:'EUR', license:'', licenseType:'ordinary', shiftMode:'official', secondDriver:false, appUserRole:'owner', secondDriverAmount:0, secondDriverAssignments:{}, secondDriverDailyLimitHours:4, secondDriverLimitStart:'2026-01-10', secondDriverLimitEnd:'2026-03-31', startYear:Number(currentYear), fiscalRegime:'flat', taxRateFirst:5, taxRateAfter:15, profitability:67, inpsManagement:'artisan', inpsReduction35:true, ordinaryExpenseDeductibility:100, ordinaryOtherCosts:0, ordinaryOtherDeductions:0, ordinaryTaxCredits:0, regionalSurtaxRate:0, municipalSurtaxRate:0, expenseReminders:true}
+       settings: {name, firstName:'', lastName:'', taxCode:'', businessMode:'cooperative', vatNumber:'', radioTaxi:[], address:'', business:'', currency:'EUR', license:'', licenseType:'ordinary', shiftMode:'official', bypassMorningStart:'07:00', bypassMorningEnd:'15:00', bypassAfternoonStart:'15:00', bypassAfternoonEnd:'23:00', secondDriver:false, appUserRole:'owner', secondDriverAmount:0, secondDriverAssignments:{}, secondDriverDailyLimitHours:4, secondDriverLimitStart:'2026-01-10', secondDriverLimitEnd:'2026-03-31', startYear:Number(currentYear), fiscalRegime:'flat', taxRateFirst:5, taxRateAfter:15, profitability:67, inpsManagement:'artisan', inpsReduction35:true, ordinaryExpenseDeductibility:100, ordinaryOtherCosts:0, ordinaryOtherDeductions:0, ordinaryTaxCredits:0, regionalSurtaxRate:0, municipalSurtaxRate:0, expenseReminders:true}
     };
   }
   function migrateV30Data(data,name='') {
@@ -174,38 +191,6 @@
     data.revenues=(data.revenues||[]).filter(item=>!periods.some(period=>period.start<=item.date&&period.end>=item.date));
     return data;
   }
-  function mergeSeededCollection(current, seeded) {
-    const custom=(Array.isArray(current)?current:[]).filter(item=>!String(item?.id||'').startsWith('demo4578-')&&item?.source!=='QG/2926/2025');
-    return [...JSON.parse(JSON.stringify(seeded||[])),...custom];
-  }
-  function upgradeSeededTestAccount(account) {
-    const seed=seededTestData();
-    if(!account||!seed) return false;
-    const targetVersion=TEST_PROFILE.seedVersion||APP_VERSION,previousVersion=String(account.seedVersion||'');
-    const recognizedSeed=previousVersion.startsWith('demo-licenza-4578-2026-');
-    let changed=previousVersion!==targetVersion||!account.isTestAccount;
-    if(!recognizedSeed) {
-      account.data=seed;
-      changed=true;
-    } else {
-      const current=normalizeData(account.data,account.name);
-      if(previousVersion!==targetVersion) {
-        current.revenues=mergeSeededCollection(current.revenues,seed.revenues);
-        current.expenses=mergeSeededCollection(current.expenses,seed.expenses);
-        current.holidays=mergeSeededCollection(current.holidays,seed.holidays);
-      }
-      const requiredSettings=['name','firstName','lastName','taxCode','businessMode','vatNumber','radioTaxi','address','business','license','licenseType','shiftMode','startYear','fiscalRegime','profitability','inpsManagement'];
-      requiredSettings.forEach(key=>{
-        const value=current.settings?.[key],missing=value===undefined||value===null||value===''||(Array.isArray(value)&&!value.length);
-        if(missing&&seed.settings?.[key]!==undefined){current.settings[key]=JSON.parse(JSON.stringify(seed.settings[key]));changed=true;}
-      });
-      account.data=removeTestRevenuesDuringAbsences(normalizeData(current,seed.settings.name));
-    }
-    account.name=account.data.settings.name||TEST_PROFILE.name||'Utente di test';
-    account.isTestAccount=true;
-    account.seedVersion=targetVersion;
-    return changed;
-  }
   function save() {
     if (!userEmail || !state || !store.accounts[userEmail]) return;
     state.version = APP_VERSION;
@@ -251,9 +236,14 @@
     if(hours>24||minutes>59||(hours===24&&minutes!==0))return null;
     return (hours%24)*60+minutes;
   }
+  function validClock(value) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value||'')); }
+  function bypassTimes(mode,settings=state?.settings||{}) {
+    const morning=mode==='morning';
+    return {start:settings[morning?'bypassMorningStart':'bypassAfternoonStart']||(morning?'07:00':'15:00'),end:settings[morning?'bypassMorningEnd':'bypassAfternoonEnd']||(morning?'15:00':'23:00')};
+  }
   function shiftDurationHours(start,end) {
     const from=timeToMinutes(start),to=timeToMinutes(end);if(from===null||to===null)return 0;
-    let duration=to-from;if(duration<=0)duration+=24*60;return duration/60;
+    let duration=to-from;if(duration<0)duration+=24*60;return duration/60;
   }
   function addHoursToTime(start,hours) {
     const from=timeToMinutes(start);if(from===null)return '';
@@ -261,14 +251,21 @@
     return `${pad(Math.floor(total/60))}:${pad(total%60)}`;
   }
   function defaultShiftTimes(dateISO,shift=shiftForDate(dateISO)) {
+    const settings=state?.settings||{};
+    const bypassMode=shift?.mode==='morning'||shift?.name==='Mattina fissa'?'morning':shift?.mode==='afternoon'||shift?.name==='Pomeriggio fissa'?'afternoon':null;
+    if(bypassMode) {
+      const configured=bypassTimes(bypassMode,settings);
+      const limited=settings.appUserRole==='secondDriver'&&dateISO>=settings.secondDriverLimitStart&&dateISO<=settings.secondDriverLimitEnd;
+      return {...configured,end:limited?addHoursToTime(configured.start,Math.min(shiftDurationHours(configured.start,configured.end),Number(settings.secondDriverDailyLimitHours)||4)):configured.end,limited,limitHours:Number(settings.secondDriverDailyLimitHours)||4};
+    }
     let raw=String(shift?.hours||'');
     if(!/(\d{2}:\d{2})-(\d{2}:\d{2})/.test(raw)) {
-      const standardTurn=Number(shift?.turn)||(shiftRules?.SHIFT_NAMES||[]).indexOf(shift?.name)+1;
+      const standardTurn=Number(shift?.turn)||((shiftRules?.SHIFT_NAMES||[]).indexOf(shift?.name)+1);
       if(standardTurn>0)raw=String(shiftRules?.hoursForTurn?.(dateISO,standardTurn)||'');
     }
     const match=raw.match(/(\d{2}:\d{2})-(\d{2}:\d{2})/);
     let start=match?match[1]:'',end=match?match[2].replace('24:00','00:00'):'';
-    const settings=state?.settings||{},limited=settings.appUserRole==='secondDriver'&&dateISO>=settings.secondDriverLimitStart&&dateISO<=settings.secondDriverLimitEnd;
+    const limited=settings.appUserRole==='secondDriver'&&dateISO>=settings.secondDriverLimitStart&&dateISO<=settings.secondDriverLimitEnd;
     if(limited&&start)end=addHoursToTime(start,settings.secondDriverDailyLimitHours||4);
     return {start,end,limited,limitHours:Number(settings.secondDriverDailyLimitHours)||4};
   }
@@ -466,7 +463,11 @@
         createdAt:new Date().toISOString(),
         data:seededTestData()
       };
-    } else upgraded=upgradeSeededTestAccount(store.accounts[email]);
+    } else {
+      // Existing demo is never implicitly reset or merged during login.
+      // Explicit reset remains available under Impostazioni > Dati.
+      upgraded=false;
+    }
     persistStore();
     userEmail = email;
     localStorage.setItem(SESSION_KEY, email);
@@ -514,7 +515,7 @@
     const expenseTotal = expenses.reduce((s,r) => s + Number(r.amount), 0);
     const plannedTotal = plannedExpenses.reduce((s,r) => s + Number(r.amount), 0);
     const cancelledTotal = cancelledExpenses.reduce((s,r) => s + Number(r.amount), 0);
-    const revenueTotal = other + cash + cardLike;
+    const revenueTotal = revenues.reduce((sum,r)=>sum+Number(r.amount||0),0);
     const netRevenue = revenueTotal-platformFees;
     const margin = netRevenue - expenseTotal;
     return {revenues, allExpenses, expenses, plannedExpenses, cancelledExpenses, revenueByMethod, cash, other, card, uber, freenow, ittaxi, wetaxi, chiamataxi, apptaxi, cardLike, taxableRevenue, feeByMethod, platformFees, revenueTotal, netRevenue, expenseTotal, plannedTotal, cancelledTotal, margin};
@@ -544,7 +545,7 @@
   }
 
   $$('.period-tab').forEach(btn => btn.addEventListener('click', () => {
-    dashValues[dashPeriod] = $('#dashboardPicker').value;
+    moveReferenceToPeriod(dashPeriod,$('#dashboardPicker').value);
     dashPeriod = btn.dataset.period;
     if(dashPeriod!=='month')closureCalendarFocus=null;
     homeEntriesPage = 1;
@@ -557,13 +558,19 @@
     if (dashPeriod === 'day') { picker.type='date'; picker.min=''; picker.max=''; }
     else if (dashPeriod === 'month') { picker.type='month'; picker.min=''; picker.max=''; }
     else { picker.type='number'; picker.min='2000'; picker.max=''; picker.step='1'; }
-    picker.value = dashValues[dashPeriod];
+    picker.value = dashPeriod==='day'?referenceDay:dashPeriod==='month'?referenceDay.slice(0,7):referenceDay.slice(0,4);
+    updateReferenceLabel();
     $('#dashPickerLabelText').textContent=label;
     $('#dashboardPrev').setAttribute('aria-label',`${label} precedente`);
     $('#dashboardPrev').title=`${label} precedente`;
     $('#dashboardNext').setAttribute('aria-label',`${label} successivo`);
     $('#dashboardNext').title=`${label} successivo`;
     updateDashboardNavigationState();
+  }
+  function updateReferenceLabel(){
+    const field=$('#dashboardReferenceLabel');if(!field)return;
+    const [year,month,day]=referenceDay.split('-').map(Number);
+    field.textContent=`${day} ${['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'][month-1]} ${year}`;
   }
   function updateDashboardNavigationState() {
     const picker=$('#dashboardPicker'),value=picker.value;
@@ -585,17 +592,35 @@
     } else next=String(Number(current)+step);
     const picker=$('#dashboardPicker');
     if((picker.min&&next<picker.min)||(picker.max&&next>picker.max)) return;
-    dashValues[dashPeriod]=next; picker.value=next; homeEntriesPage=1;
+    moveReferenceToPeriod(dashPeriod,next); picker.value=next; updateReferenceLabel();homeEntriesPage=1;
     if(closureCalendarFocus&&dashPeriod==='month'&&next!==closureCalendarFocus.month)closureCalendarFocus=null;
     updateDashboardNavigationState(); renderDashboard();
   }
   $('#dashboardPrev').addEventListener('click',()=>shiftDashboardPeriod(-1));
   $('#dashboardNext').addEventListener('click',()=>shiftDashboardPeriod(1));
-  $('#dashboardPicker').addEventListener('change', e => { dashValues[dashPeriod] = e.target.value; if(closureCalendarFocus&&(dashPeriod!=='month'||e.target.value!==closureCalendarFocus.month))closureCalendarFocus=null; homeEntriesPage=1; updateDashboardNavigationState(); renderDashboard(); });
+  $('#dashboardPicker').addEventListener('change', e => { moveReferenceToPeriod(dashPeriod,e.target.value); if(closureCalendarFocus&&(dashPeriod!=='month'||e.target.value!==closureCalendarFocus.month))closureCalendarFocus=null; homeEntriesPage=1; updateDashboardNavigationState(); renderDashboard(); });
+  function homeWorkStats(type,value) {
+    const records=(state.shiftExceptions||[]).filter(item=>item.kind==='shift'&&item.closed===true&&item.start<=today&&inPeriod(item.start,type,value));
+    const valid=records.filter(item=>validClock(item.startTime)&&validClock(item.endTime)&&shiftDurationHours(item.startTime,item.endTime)>0);
+    const days=new Set(valid.map(item=>item.start)).size;
+    const hours=valid.reduce((sum,item)=>sum+shiftDurationHours(item.startTime,item.endTime),0);
+    return {days,hours,closed:records.length,incomplete:records.length-valid.length};
+  }
+  function renderHomeKpis(type,value,data) {
+    const work=homeWorkStats(type,value),label=(work.hours.toLocaleString('it-IT',{maximumFractionDigits:2}))+' h';
+    const fields=[['homeKpiDays',String(work.days)],['homeKpiHours',label],['homeKpiRevenue',money(data.revenueTotal)],['homeKpiExpenses',money(data.expenseTotal)],['homeKpiBalance',money(data.margin)]];
+    fields.forEach(([id,text])=>$('#'+id).textContent=text);
+    $('#homeKpiDays').parentElement.title=`${work.closed} turni chiusi; ${work.days} giornate con orari validi`;
+    $('#homeKpiHours').parentElement.title=`${work.closed} turni chiusi; ${work.incomplete} senza orari completi o validi`;
+    $('#homeKpiRevenue').parentElement.title='Incassi lordi del periodo';
+    $('#homeKpiBalance').parentElement.title='Incassi netti da fee meno spese pagate';
+    $('#homeKpiBalance').parentElement.classList.toggle('negative',data.margin<0);
+  }
   function renderDashboard() {
-    const value = dashValues[dashPeriod] || (dashPeriod==='day'?today:dashPeriod==='month'?currentMonth:currentYear);
+    const value = homePeriodValue();
     if(closureCalendarFocus&&(dashPeriod!=='month'||value!==closureCalendarFocus.month))closureCalendarFocus=null;
     const d = totals(dashPeriod,value);
+    renderHomeKpis(dashPeriod,value,d);
     $('#revenueTotalBadge').textContent = money(d.revenueTotal);
     $('#expenseTotalBadge').textContent = money(d.expenseTotal);
     const revenueCounts=d.revenues.reduce((counts,item)=>{counts[item.method]=(counts[item.method]||0)+1;return counts;},{});
@@ -621,7 +646,7 @@
     return homeTypeFilter==='revenues'?'Incassi':homeTypeFilter==='expenses'?'Spese':'Incassi e spese';
   }
   function homePeriodValue() {
-    return dashValues[dashPeriod] || (dashPeriod==='day'?today:dashPeriod==='month'?currentMonth:currentYear);
+    return dashPeriod==='day'?referenceDay:dashPeriod==='month'?referenceDay.slice(0,7):referenceDay.slice(0,4);
   }
   function homeRows(type=dashPeriod,value=homePeriodValue()) {
     const rows=[];
@@ -657,10 +682,13 @@
     const schedule=scheduleForDate(value),shift=schedule.shift,shiftRecord=shiftRecordForDate(value),holidays=holidaysForDate(value),automatic=holidays.filter(h=>h.locked),personal=holidays.filter(h=>!h.locked),calendarExceptions=schedule.exceptions.filter(item=>item.kind!=='reduction');
     const missingActivity=value<today&&!data.revenues.length&&!shift&&!schedule.weeklyRest&&!automatic.length&&!personal.length&&!calendarExceptions.length;
     const hasAbsence=!!(schedule.weeklyRest||schedule.forceRest||automatic.length||personal.length);
-    const scheduledWithoutRevenue=value<today&&!data.revenues.length&&!!shift&&!hasAbsence;
+    const scheduledWithoutRevenue=value<today&&!data.revenues.length&&!!shift&&!hasAbsence&&!shiftRecord?.closed;
     const context=[];
     if(shift&&!hasAbsence&&!scheduledWithoutRevenue) context.push(`<span class="home-context-chip ${shiftRecord?.closed?'shift-closed':'shift'}"><b>${shiftRecord?.closed?'Turno chiuso':shiftRecord?'Turno aperto':'Turno non specificato'}</b>${esc(shift.turn?`T${shift.turn} · ${shift.name}`:shift.name)} · ${esc(shiftTimeLabel(shiftRecord,shift,value))}</span>`);
-    if(scheduledWithoutRevenue) context.push(`<button class="home-context-chip not-worked context-edit" type="button" data-calendar-edit="rest" data-date="${value}"><b>Turno previsto senza incassi</b><span>Registra Riposo Aggiuntivo, Malattia, Guasto o Altro solo se necessario</span><i aria-hidden="true">✎</i></button>`);
+    if(scheduledWithoutRevenue) {
+      context.push(`<button class="home-context-chip not-worked context-edit" type="button" data-calendar-edit="rest" data-date="${value}"><b>Turno previsto senza incassi</b><span>Registra un'assenza effettiva solo se necessario</span><i aria-hidden="true">✎</i></button>`);
+      context.push(`<button class="secondary compact-action" type="button" data-calendar-edit="shift" data-date="${value}" title="Registra le ore realmente lavorate">Registra turno lavorato</button>`);
+    }
     if(schedule.weeklyRest)context.push(`<span class="home-context-chip rest"><b>Riposo Comunale</b>${esc(schedule.weeklyRest.band)} · ${esc(schedule.weeklyRest.note)}</span>`);
     automatic.forEach(h=>context.push(`<span class="home-context-chip ${h.modified?'modified':'reduction'}"><b>${h.modified?'Ferie comunale sostitutiva':'Ferie Comunale'}</b>${esc(h.name)}</span>`));
     personal.forEach(h=>context.push(`<span class="home-context-chip personal"><b>${h.type==='permission'?'Permesso':'Ferie personali'}</b>${esc(h.name)}</span>`));
@@ -700,7 +728,7 @@
     const events=[],shiftChange=schedule.exceptions.find(item=>item.kind==='shift'&&dateInRange(dateISO,item.start,item.end)),workChange=schedule.exceptions.find(item=>item.kind==='work'&&dateInRange(dateISO,item.start,item.end)),restChange=schedule.exceptions.find(item=>item.kind==='rest'&&dateInRange(dateISO,item.start,item.end));
     const missingActivity=dateISO<today&&!data.revenues.length&&!shift&&!schedule.weeklyRest&&!mandatory.length&&!personal.length&&!workChange&&!restChange;
     const hasAbsence=!!(schedule.weeklyRest||schedule.forceRest||mandatory.length||personal.length||restChange);
-    const scheduledWithoutRevenue=dateISO<today&&!data.revenues.length&&!!shift&&!hasAbsence;
+    const scheduledWithoutRevenue=dateISO<today&&!data.revenues.length&&!!shift&&!hasAbsence&&!shiftRecord?.closed;
     if(workChange)events.push(calendarEventMarkup('Lavoro autorizzato durante il riposo','modified','work',dateISO,{id:workChange.id}));
     else if(schedule.weeklyRest)events.push(calendarEventMarkup('Riposo Comunale','rest','work',dateISO));
     mandatory.forEach(h=>events.push(calendarEventMarkup(h.modified?'Ferie comunale sostitutiva':'Ferie Comunale',h.modified?'modified':'reduction','reduction',dateISO,h.modified?{id:h.exceptionId}:{holidayId:h.id})));
@@ -815,7 +843,7 @@
     $('#homeAllNext').disabled=homeEntriesPage===pages;
   }
   function selectHomeDate(dateISO) {
-    dashValues.day=dateISO; dashPeriod='day';
+    setReferenceDay(dateISO); dashPeriod='day';
     $$('.period-tab').forEach(button=>button.classList.toggle('active',button.dataset.period==='day'));
     setupDashboardPicker();renderDashboard();
     $('#homeDayView').scrollIntoView({behavior:'smooth',block:'start'});
@@ -839,7 +867,7 @@
     if(edit){event.stopPropagation();openCalendarEdit(edit.dataset.calendarEdit,edit.dataset.date,{id:edit.dataset.id||'',holidayId:edit.dataset.holidayId||''});return;}
     const day=event.target.closest('[data-home-date]');if(day)selectHomeDate(day.dataset.homeDate);
   });
-  $('#homeYearGrid').addEventListener('click',event=>{const day=event.target.closest('[data-home-date]');if(day)return selectHomeDate(day.dataset.homeDate);const month=event.target.closest('[data-home-month]');if(month){dashValues.month=month.dataset.homeMonth;dashPeriod='month';$$('.period-tab').forEach(button=>button.classList.toggle('active',button.dataset.period==='month'));setupDashboardPicker();renderDashboard();$('#homeMonthView').scrollIntoView({behavior:'smooth',block:'start'});}});
+  $('#homeYearGrid').addEventListener('click',event=>{const day=event.target.closest('[data-home-date]');if(day)return selectHomeDate(day.dataset.homeDate);const month=event.target.closest('[data-home-month]');if(month){moveReferenceToPeriod('month',month.dataset.homeMonth);dashPeriod='month';$$('.period-tab').forEach(button=>button.classList.toggle('active',button.dataset.period==='month'));setupDashboardPicker();renderDashboard();$('#homeMonthView').scrollIntoView({behavior:'smooth',block:'start'});}});
   function daysUntil(dateISO) {
     return Math.round((parseDate(dateISO)-parseDate(localISO()))/86400000);
   }
@@ -1043,7 +1071,7 @@
     const month=$('#closeMonthBtn').dataset.month;if(!month)return;
     const check=monthClosureChecks(month).checks.find(item=>item.key===key);if(!check?.targets?.length)return;
     closureCalendarFocus={key,month};
-    dashValues.month=month;dashPeriod='month';homeEntriesPage=1;
+    moveReferenceToPeriod('month',month);dashPeriod='month';homeEntriesPage=1;
     $$('.period-tab').forEach(button=>button.classList.toggle('active',button.dataset.period==='month'));
     setupDashboardPicker();navigate('dashboard',{preserveCalendarFocus:true});renderDashboard();
     setTimeout(()=>$('#homeMonthView').scrollIntoView({behavior:'smooth',block:'start'}),80);
@@ -1215,12 +1243,20 @@
     $('#settingsName').value=s.name||''; $('#settingsFirstName').value=s.firstName||''; $('#settingsLastName').value=s.lastName||''; $('#settingsTaxCode').value=(s.taxCode||'').toUpperCase(); $('#settingsVatNumber').value=s.vatNumber||''; $('#settingsAddress').value=s.address||'';
     const selectedRadioTaxi=new Set(Array.isArray(s.radioTaxi)?s.radioTaxi:[]); $$('#settingsRadioTaxiGrid input').forEach(input=>{input.checked=selectedRadioTaxi.has(input.value);}); syncChoiceChipState('#settingsRadioTaxiGrid');
     $('#settingsLicense').value=s.license||''; $('#settingsLicenseType').value=s.licenseType||'ordinary'; $('#settingsShiftMode').value=s.shiftMode||'official';
+    ['bypassMorningStart','bypassMorningEnd','bypassAfternoonStart','bypassAfternoonEnd'].forEach((key,index)=>$('#settings'+key[0].toUpperCase()+key.slice(1)).value=s[key]||['07:00','15:00','15:00','23:00'][index]);
+    updateBypassSettingsVisibility();
     $('#settingsSecondDriver').checked=!!s.secondDriver; $('#settingsAppUserRole').value=s.appUserRole==='secondDriver'?'secondDriver':'owner'; $('#settingsSecondDriverAmount').value=s.secondDriverAmount||0; $('#settingsSecondDriverLimitStart').value=s.secondDriverLimitStart||'2026-01-10'; $('#settingsSecondDriverLimitEnd').value=s.secondDriverLimitEnd||'2026-03-31'; $('#settingsSecondDriverDailyLimitHours').value=s.secondDriverDailyLimitHours||4;
     $('#settingsStartYear').value=s.startYear||currentYear; $('#settingsStartYear').max=currentYear; $('#settingsFiscalRegime').value=s.fiscalRegime==='ordinary'?'ordinary':'flat'; $('#settingsProfitability').value=s.profitability; $('#settingsInpsManagement').value=s.inpsManagement==='merchant'?'merchant':'artisan'; $('#settingsInpsReduction35').checked=s.inpsReduction35!==false;
     $('#settingsExpenseReminders').checked=s.expenseReminders!==false; updateNotificationStatus();
     $('#resetDemoProfile').classList.toggle('hidden',!isCurrentTestAccount());
     populateSecondDriverYears(); updateSettingsSecondDriverFields(); updateSettingsFiscalSummary();
   }
+  function updateBypassSettingsVisibility() {
+    const mode=$('#settingsShiftMode').value;
+    $('#bypassMorningSettings').classList.toggle('hidden',mode!=='morning');
+    $('#bypassAfternoonSettings').classList.toggle('hidden',mode!=='afternoon');
+  }
+  $('#settingsShiftMode').addEventListener('change',updateBypassSettingsVisibility);
   function updateSettingsFiscalSummary() {
     const ordinary=$('#settingsFiscalRegime').value==='ordinary';
     $('#settingsFiscalSummary').innerHTML=fiscalSummary(ordinary?'ordinary':'flat',Number($('#settingsStartYear').value)||Number(currentYear));
@@ -1237,8 +1273,14 @@
     const taxCode=$('#settingsTaxCode').value.trim().toUpperCase(); if(taxCode&&!/^[A-Z0-9]{16}$/.test(taxCode))return toast('Il codice fiscale deve contenere 16 caratteri alfanumerici.');
     const license=Number.parseInt($('#settingsLicense').value,10)||'';
     const vatNumber=$('#settingsVatNumber').value.trim(); if(vatNumber&&!/^[0-9]{11}$/.test(vatNumber))return toast('La partita IVA deve contenere 11 cifre.');
+    const configured={};
+    for(const key of ['bypassMorningStart','bypassMorningEnd','bypassAfternoonStart','bypassAfternoonEnd']) {
+      const value=$('#settings'+key[0].toUpperCase()+key.slice(1)).value;
+      if(!validClock(value))return toast('Orario bypass non valido: usa HH:mm.');configured[key]=value;
+    }
+    if(!shiftDurationHours(configured.bypassMorningStart,configured.bypassMorningEnd)||!shiftDurationHours(configured.bypassAfternoonStart,configured.bypassAfternoonEnd))return toast('Gli orari bypass devono avere una durata valida.');
     const limitStart=$('#settingsSecondDriverLimitStart').value,limitEnd=$('#settingsSecondDriverLimitEnd').value;if(limitStart&&limitEnd&&limitEnd<limitStart)return toast('Il periodo del limite seconda guida non è valido.');
-    state.settings={...state.settings,name,firstName:$('#settingsFirstName').value.trim(),lastName:$('#settingsLastName').value.trim(),taxCode,businessMode:vatNumber?'vat':'cooperative',vatNumber,radioTaxi:selectedValues('#settingsRadioTaxiGrid'),address:$('#settingsAddress').value.trim(),license,licenseType:$('#settingsLicenseType').value,shiftMode:$('#settingsShiftMode').value,secondDriver:$('#settingsSecondDriver').checked,appUserRole:$('#settingsAppUserRole').value==='secondDriver'?'secondDriver':'owner',secondDriverAmount:Number($('#settingsSecondDriverAmount').value)||0,secondDriverLimitStart:limitStart||'2026-01-10',secondDriverLimitEnd:limitEnd||'2026-03-31',secondDriverDailyLimitHours:Math.max(.5,Number($('#settingsSecondDriverDailyLimitHours').value)||4),startYear:Number($('#settingsStartYear').value)||Number(currentYear),fiscalRegime:$('#settingsFiscalRegime').value==='ordinary'?'ordinary':'flat',taxRateFirst:5,taxRateAfter:15,profitability:Number($('#settingsProfitability').value),inpsManagement:$('#settingsInpsManagement').value==='merchant'?'merchant':'artisan',inpsReduction35:$('#settingsInpsReduction35').checked,expenseReminders:$('#settingsExpenseReminders').checked};
+    state.settings={...state.settings,name,firstName:$('#settingsFirstName').value.trim(),lastName:$('#settingsLastName').value.trim(),taxCode,businessMode:vatNumber?'vat':'cooperative',vatNumber,radioTaxi:selectedValues('#settingsRadioTaxiGrid'),address:$('#settingsAddress').value.trim(),license,licenseType:$('#settingsLicenseType').value,shiftMode:$('#settingsShiftMode').value,...configured,secondDriver:$('#settingsSecondDriver').checked,appUserRole:$('#settingsAppUserRole').value==='secondDriver'?'secondDriver':'owner',secondDriverAmount:Number($('#settingsSecondDriverAmount').value)||0,secondDriverLimitStart:limitStart||'2026-01-10',secondDriverLimitEnd:limitEnd||'2026-03-31',secondDriverDailyLimitHours:Math.max(.5,Number($('#settingsSecondDriverDailyLimitHours').value)||4),startYear:Number($('#settingsStartYear').value)||Number(currentYear),fiscalRegime:$('#settingsFiscalRegime').value==='ordinary'?'ordinary':'flat',taxRateFirst:5,taxRateAfter:15,profitability:Number($('#settingsProfitability').value),inpsManagement:$('#settingsInpsManagement').value==='merchant'?'merchant':'artisan',inpsReduction35:$('#settingsInpsReduction35').checked,expenseReminders:$('#settingsExpenseReminders').checked};
     delete state.settings.secondDriverCashAmount; delete state.settings.inpsRate; delete state.settings.inpsFixed;
     delete state.settings.cardOnly;
     syncMandatoryHolidays();
@@ -1493,11 +1535,11 @@
   };
   function openCalendarEdit(mode,dateISO,{id='',holidayId=''}={}) {
     if(isMonthClosed(dateISO))return toast('Il mese è chiuso. Riaprilo dal Consuntivo per modificare il calendario.');
-    const existing=id?(state.shiftExceptions||[]).find(item=>item.id===id):null;
+    const existing=id?(state.shiftExceptions||[]).find(item=>item.id===id):(mode==='shift'?shiftRecordForDate(dateISO):null);
     let item=existing?{...existing}:{id:'',kind:mode,start:dateISO,end:dateISO,note:''};
     if(mode==='shift'&&!existing) {
       const planned=shiftForDate(dateISO),times=defaultShiftTimes(dateISO,planned);
-      item={...item,shift:planned?.name||revenueShiftOptions[0],startTime:times.start,endTime:times.end,closed:false};
+      item={...item,shift:planned?.name||'',startTime:times.start,endTime:times.end,closed:false};
     }
     if(mode==='rest'&&!item.absenceType)item.absenceType='additionalRest';
     if(mode==='reduction'&&!existing) {
@@ -1511,9 +1553,9 @@
     const hidden=`<input name="kind" type="hidden" value="${esc(item.kind)}"><input name="start" type="hidden" value="${esc(item.start)}"><input name="end" type="hidden" value="${esc(item.end)}">${item.sourceHolidayId?`<input name="sourceHolidayId" type="hidden" value="${esc(item.sourceHolidayId)}">`:''}`;
     let fields='';
     if(mode==='shift') {
-      const planned=shiftForDate(dateISO),times=defaultShiftTimes(dateISO,planned),start=item.startTime||times.start,end=item.endTime||times.end,closed=!!item.closed;
+      const planned=shiftForDate(dateISO),selected=item.shift||planned?.name,selectedShift={name:selected,turn:(shiftRules?.SHIFT_NAMES||[]).indexOf(selected)+1},times=defaultShiftTimes(dateISO,selectedShift),start=item.startTime??times.start,end=item.endTime??times.end,closed=!!item.closed;
       const status=item.id?(closed?'Chiuso':'Aperto'):'Non specificato';
-      fields=`${hidden}<input name="closed" type="hidden" value="${closed?'1':'0'}"><label class="full">Turno<select name="shift" required aria-label="Turno · ${esc(status)} · ${esc(dateLabel(dateISO))}">${revenueShiftOptions.map(value=>`<option value="${esc(value)}" ${item.shift===value?'selected':''}>${esc(value)}</option>`).join('')}</select></label><div class="shift-time-grid full"><label>Ora di inizio<input name="startTime" type="time" required value="${esc(start)}"></label><label>Ora di fine<input name="endTime" type="time" required value="${esc(end)}"></label></div>${times.limited?`<small class="shift-limit-hint full">Seconda guida: massimo ${times.limitHours.toLocaleString('it-IT')} ore in questa giornata.</small>`:''}<label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
+      fields=`${hidden}<input name="closed" type="hidden" value="${closed?'1':'0'}"><label class="full">Turno<select name="shift" required aria-label="Turno · ${esc(status)} · ${esc(dateLabel(dateISO))}"><option value="" ${!item.shift?'selected':''}>Seleziona turno</option>${revenueShiftOptions.map(value=>`<option value="${esc(value)}" ${item.shift===value?'selected':''}>${esc(value)}</option>`).join('')}</select></label><div class="shift-time-grid full"><label>Ora di inizio<input name="startTime" type="time" required value="${esc(start)}"></label><label>Ora di fine<input name="endTime" type="time" required value="${esc(end)}"></label></div>${times.limited?`<small class="shift-limit-hint full">Seconda guida: massimo ${times.limitHours.toLocaleString('it-IT')} ore in questa giornata.</small>`:''}<small class="field-hint full" id="shiftTimeHint">${start&&end?'Orari proposti modificabili.':'Nessuna fascia disponibile: inserisci gli orari.'}</small><button type="button" class="secondary compact-action full" id="resetSuggestedTimes">Ripristina orari proposti</button><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
     }
     else if(mode==='work') fields=`${hidden}<div class="calendar-edit-summary full"><strong>Lavoro autorizzato durante il riposo</strong><span>${dateLabel(item.start)}${item.end!==item.start?` → ${dateLabel(item.end)}`:''}. Salvando, il Riposo Comunale sarà derogato e mostrato in fuxia.</span></div><label class="full">Nota / autorizzazione<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Es. autorizzazione comunale"></label>`;
     else if(mode==='reduction') fields=`${hidden}<div class="calendar-edit-summary full"><strong>Ferie Comunale originaria</strong><span>${dateLabel(item.start)} → ${dateLabel(item.end)}. La modifica si applica in blocco all'intero periodo.</span></div><label>Nuovo periodo dal<input name="replacementStart" type="date" required value="${esc(item.replacementStart||item.start)}"></label><label>Nuovo periodo al<input name="replacementEnd" type="date" required value="${esc(item.replacementEnd||item.end)}"></label><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
@@ -1526,13 +1568,17 @@
     const statusAction=$('#shiftStatusAction');statusAction.classList.toggle('hidden',mode!=='shift');
     if(mode==='shift') {
       const shiftField=$('#entryFields [name="shift"]'),startField=$('#entryFields [name="startTime"]'),endField=$('#entryFields [name="endTime"]');
-      let timesEdited=false;
+      let timesEdited=!!existing;
+      const applySuggested=()=>{
+        const suggested=defaultShiftTimes(dateISO,{name:shiftField.value,turn:(shiftRules?.SHIFT_NAMES||[]).indexOf(shiftField.value)+1});
+        startField.value=suggested.start;endField.value=suggested.end;
+        $('#shiftTimeHint').textContent=suggested.start&&suggested.end?'Orari proposti modificabili.':'Nessuna fascia disponibile: inserisci gli orari.';
+      };
+      $('#resetSuggestedTimes').addEventListener('click',()=>{timesEdited=false;applySuggested();});
       startField.addEventListener('input',()=>{timesEdited=true;});endField.addEventListener('input',()=>{timesEdited=true;});
       shiftField.addEventListener('change',()=>{
-        if(timesEdited&&startField.value&&endField.value)return;
-        const suggested=defaultShiftTimes(dateISO,{name:shiftField.value,hours:''});
-        if(suggested.start)startField.value=suggested.start;
-        if(suggested.end)endField.value=suggested.end;
+        if(timesEdited)return;
+        applySuggested();
       });
       statusAction.textContent=item.closed?'Riapri turno':'✓ Chiudi turno';
       statusAction.classList.toggle('primary',!item.closed);statusAction.classList.toggle('secondary',!!item.closed);
@@ -1610,13 +1656,13 @@
     }
     if(type==='exception'&&obj.kind==='shift') {
       obj.closed=fd.closed==='1'||fd.closed==='true';
-      if(obj.closed)obj.closedAt=new Date().toISOString();else delete obj.closedAt;
+      if(obj.closed)obj.closedAt=(id&&list.find(item=>item.id===id)?.closed&&list.find(item=>item.id===id)?.closedAt)||new Date().toISOString();else delete obj.closedAt;
     }
     if(type==='exception'&&obj.kind==='rest')obj.absenceType=['additionalRest','sick','breakdown','other'].includes(fd.absenceType)?fd.absenceType:'additionalRest';
     if(type==='exception'&&obj.kind!=='shift')delete obj.shift;
     const index=list.findIndex(x=>x.id===id); if(index>=0)list[index]=obj; else list.push(obj);
     if(type==='revenue'||type==='expense') {
-      dashPeriod='day'; dashValues.day=fd.date; homeTypeFilter='all';
+      dashPeriod='day'; setReferenceDay(fd.date); homeTypeFilter='all';
       $$('.period-tab').forEach(button=>button.classList.toggle('active',button.dataset.period==='day'));
     }
     save(); populateReportYears(); renderAll(); checkExpenseReminders({announce:false}); stopVoiceRecognition(); $('#entryDialog').close();

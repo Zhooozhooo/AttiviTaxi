@@ -1,4 +1,4 @@
-# AttiviTaxi 6.0.5
+# AttiviTaxi 7.0.0
 
 PWA statica e offline-first per la gestione locale di un’attività taxi, aggiornata dal rilascio precedente.
 
@@ -8,7 +8,27 @@ PWA statica e offline-first per la gestione locale di un’attività taxi, aggio
 - **Consuntivo** — stima fiscale, registro corrispettivi, controlli di coerenza e chiusura mensile.
 - **Impostazioni** — profilo, licenza, radiotaxi, PDF turni, ferie e permessi, seconda guida, promemoria e backup.
 
-## Novità 6.0.5
+## Novità 7.0.0
+
+- Configurazione persistente degli orari di bypass Mattina e Pomeriggio.
+- Scheda turno con ripristino di orari proposti, salvataggio e chiusura coerenti.
+- Navigazione Home con data di riferimento unica e cinque indicatori economici/operativi.
+- Demo licenza 4578 simulata fino al 12 dicembre 2026, con turni fino al 10 chiusi e mesi fino a novembre chiusi.
+- Build standalone HTML inclusa.
+
+### Compatibilità
+I profili e backup precedenti vengono letti mantenendo lo schema storico; le proprietà nuove ricevono default senza reset. Prima di aggiornare la PWA salvare un backup JSON. Le modifiche a un demo esistente non sono rimpiazzate automaticamente: per rigenerarlo usare l'apposito Ripristina dati demo.
+
+
+- Configurazione persistente degli orari di bypass Mattina e Pomeriggio.
+- Scheda turno con ripristino di orari proposti, salvataggio e chiusura coerenti.
+- Navigazione Home con data di riferimento unica e cinque indicatori economici/operativi.
+- Demo licenza 4578 simulata fino al 12 dicembre 2026, con turni fino al 10 chiusi e mesi fino a novembre chiusi.
+- Build standalone HTML inclusa.
+
+### Compatibilità
+I profili e backup precedenti vengono letti mantenendo lo schema storico; le proprietà nuove ricevono default senza reset. Prima di aggiornare la PWA salvare un backup JSON. Le modifiche a un demo esistente non sono rimpiazzate automaticamente: per rigenerarlo usare l'apposito Ripristina dati demo.
+
 
 - Nei giorni passati con **Turno previsto senza incassi** il turno ufficiale non viene più mostrato come evento separato, né nella vista Giorno né nel calendario mensile.
 - La **Scheda turno** propone automaticamente ora di inizio e fine in base al turno ufficiale e alla disciplina oraria del giorno: feriale, fine settimana o periodo di riduzione.
@@ -30,7 +50,7 @@ Il pulsante **Entra come utente di test** usa il profilo incorporato **Luca Bian
 
 ## Pubblicazione su GitHub Pages
 
-Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings → Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`. Dopo il deploy eseguire un ricaricamento completo per acquisire la cache `attivitaxi-v6.0.5`.
+Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings → Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`. Dopo il deploy eseguire un ricaricamento completo per acquisire la cache `attivitaxi-v7.0.0`.
 
 ## Compatibilità vocale
 

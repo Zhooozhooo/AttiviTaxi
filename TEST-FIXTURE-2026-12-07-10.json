@@ -1,0 +1,12 @@
+{
+  "description": "Fixture separata per calendario T2 senza ricavi; non sostituisce il demo distribuito",
+  "license": "4578",
+  "dates": [
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09",
+    "2026-12-10"
+  ],
+  "revenues": [],
+  "shiftExceptions": []
+}

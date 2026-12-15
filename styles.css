@@ -433,3 +433,15 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
   .home-calendar-event-row{grid-template-columns:minmax(0,1fr) 16px}
   .calendar-edit-btn{width:16px;height:16px;font-size:.44rem}
 }
+
+/* 7.0.0: five compact KPIs, a clear localised date label, and editable bypass fields. */
+.home-kpi-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.5rem;margin:.35rem 0 1rem;width:100%;min-width:0}
+.home-kpi{min-width:0;border:1px solid #d7e0ec;background:#fff;border-radius:12px;padding:.7rem .65rem;display:flex;flex-direction:column;gap:.35rem;overflow-wrap:anywhere}
+.home-kpi span{font-size:clamp(.58rem,1vw,.74rem);color:#61728a}
+.home-kpi strong{font-size:clamp(.69rem,1.4vw,1.13rem);font-weight:800;font-variant-numeric:tabular-nums;color:#0c2d57;overflow-wrap:anywhere}
+.home-kpi-days{background:#e8f2ff;border-color:#b9d9fc}.home-kpi-hours{background:#eaf3ff;border-color:#c4d9fc}
+.home-kpi-revenue strong{color:#008652}.home-kpi-expenses strong{color:#d13825}.home-kpi-balance.negative strong{color:#c91f37}
+.dashboard-reference-label{display:block;text-align:center;font-size:.67rem;color:#385b86;white-space:nowrap;padding-top:.08rem}
+.bypass-shift-settings{margin-top:.3rem}
+@media(max-width:760px){.home-kpi-grid{gap:.32rem}.home-kpi{padding:.52rem .24rem;border-radius:9px}.home-kpi span{font-size:clamp(.52rem,2.15vw,.67rem);line-height:1.25}.home-kpi strong{font-size:clamp(.6rem,2.5vw,.79rem)}.dashboard-reference-label{font-size:.59rem}}
+@media(max-width:360px){.home-kpi-grid{gap:.2rem}.home-kpi{padding:.45rem .16rem}.home-kpi strong{font-size:.61rem}}

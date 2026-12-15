@@ -1,0 +1,19 @@
+{
+  "seedVersion": "demo-licenza-4578-2026-v7.0.0",
+  "revenues": 586,
+  "expenses": 284,
+  "shifts": 293,
+  "closedMonths": 11,
+  "amount": 58671.22,
+  "methods": {
+    "cash": 204,
+    "card": 193,
+    "uber": 55,
+    "freenow": 55,
+    "ittaxi": 46,
+    "wetaxi": 16,
+    "chiamataxi": 10,
+    "apptaxi": 7
+  },
+  "dec7to10Revenues": 7
+}
