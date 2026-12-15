@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '7.0.0';
+  const APP_VERSION = '7.0.1';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -559,6 +559,7 @@
     else if (dashPeriod === 'month') { picker.type='month'; picker.min=''; picker.max=''; }
     else { picker.type='number'; picker.min='2000'; picker.max=''; picker.step='1'; }
     picker.value = dashPeriod==='day'?referenceDay:dashPeriod==='month'?referenceDay.slice(0,7):referenceDay.slice(0,4);
+    picker.classList.toggle('formatted-day',dashPeriod==='day');
     updateReferenceLabel();
     $('#dashPickerLabelText').textContent=label;
     $('#dashboardPrev').setAttribute('aria-label',`${label} precedente`);
@@ -568,9 +569,11 @@
     updateDashboardNavigationState();
   }
   function updateReferenceLabel(){
-    const field=$('#dashboardReferenceLabel');if(!field)return;
+    const field=$('#dashboardDateDisplay');
+    field.classList.toggle('hidden',dashPeriod!=='day');
     const [year,month,day]=referenceDay.split('-').map(Number);
-    field.textContent=`${day} ${['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'][month-1]} ${year}`;
+    field.textContent=`${pad(day)}/${pad(month)}/${year}`;
+    $('#dashboardPicker').setAttribute('aria-label',dashPeriod==='day'?`Seleziona il giorno: ${field.textContent}`:dashPeriod==='month'?'Seleziona il mese':'Seleziona l’anno');
   }
   function updateDashboardNavigationState() {
     const picker=$('#dashboardPicker'),value=picker.value;
@@ -596,9 +599,14 @@
     if(closureCalendarFocus&&dashPeriod==='month'&&next!==closureCalendarFocus.month)closureCalendarFocus=null;
     updateDashboardNavigationState(); renderDashboard();
   }
+  $('#dashboardPicker').addEventListener('click',event=>{
+    if(dashPeriod==='day'&&typeof event.currentTarget.showPicker==='function') {
+      try { event.currentTarget.showPicker(); } catch(_) { /* Usa il controllo nativo se showPicker non è disponibile. */ }
+    }
+  });
   $('#dashboardPrev').addEventListener('click',()=>shiftDashboardPeriod(-1));
   $('#dashboardNext').addEventListener('click',()=>shiftDashboardPeriod(1));
-  $('#dashboardPicker').addEventListener('change', e => { moveReferenceToPeriod(dashPeriod,e.target.value); if(closureCalendarFocus&&(dashPeriod!=='month'||e.target.value!==closureCalendarFocus.month))closureCalendarFocus=null; homeEntriesPage=1; updateDashboardNavigationState(); renderDashboard(); });
+  $('#dashboardPicker').addEventListener('change', e => { moveReferenceToPeriod(dashPeriod,e.target.value); if(closureCalendarFocus&&(dashPeriod!=='month'||e.target.value!==closureCalendarFocus.month))closureCalendarFocus=null; homeEntriesPage=1; updateReferenceLabel(); updateDashboardNavigationState(); renderDashboard(); });
   function homeWorkStats(type,value) {
     const records=(state.shiftExceptions||[]).filter(item=>item.kind==='shift'&&item.closed===true&&item.start<=today&&inPeriod(item.start,type,value));
     const valid=records.filter(item=>validClock(item.startTime)&&validClock(item.endTime)&&shiftDurationHours(item.startTime,item.endTime)>0);
@@ -1555,7 +1563,7 @@
     if(mode==='shift') {
       const planned=shiftForDate(dateISO),selected=item.shift||planned?.name,selectedShift={name:selected,turn:(shiftRules?.SHIFT_NAMES||[]).indexOf(selected)+1},times=defaultShiftTimes(dateISO,selectedShift),start=item.startTime??times.start,end=item.endTime??times.end,closed=!!item.closed;
       const status=item.id?(closed?'Chiuso':'Aperto'):'Non specificato';
-      fields=`${hidden}<input name="closed" type="hidden" value="${closed?'1':'0'}"><label class="full">Turno<select name="shift" required aria-label="Turno · ${esc(status)} · ${esc(dateLabel(dateISO))}"><option value="" ${!item.shift?'selected':''}>Seleziona turno</option>${revenueShiftOptions.map(value=>`<option value="${esc(value)}" ${item.shift===value?'selected':''}>${esc(value)}</option>`).join('')}</select></label><div class="shift-time-grid full"><label>Ora di inizio<input name="startTime" type="time" required value="${esc(start)}"></label><label>Ora di fine<input name="endTime" type="time" required value="${esc(end)}"></label></div>${times.limited?`<small class="shift-limit-hint full">Seconda guida: massimo ${times.limitHours.toLocaleString('it-IT')} ore in questa giornata.</small>`:''}<small class="field-hint full" id="shiftTimeHint">${start&&end?'Orari proposti modificabili.':'Nessuna fascia disponibile: inserisci gli orari.'}</small><button type="button" class="secondary compact-action full" id="resetSuggestedTimes">Ripristina orari proposti</button><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
+      fields=`${hidden}<input name="closed" type="hidden" value="${closed?'1':'0'}"><label class="full">Turno<select name="shift" required aria-label="Turno · ${esc(status)} · ${esc(dateLabel(dateISO))}"><option value="" ${!item.shift?'selected':''}>Seleziona turno</option>${revenueShiftOptions.map(value=>`<option value="${esc(value)}" ${item.shift===value?'selected':''}>${esc(value)}</option>`).join('')}</select></label><div class="shift-time-grid full"><label>Ora di inizio<input name="startTime" type="time" required value="${esc(start)}"></label><label>Ora di fine<input name="endTime" type="time" required value="${esc(end)}"></label></div>${times.limited?`<small class="shift-limit-hint full">Seconda guida: massimo ${times.limitHours.toLocaleString('it-IT')} ore in questa giornata.</small>`:''}<small class="field-hint full" id="shiftTimeHint">${start&&end?'Orari proposti modificabili.':'Nessuna fascia disponibile: inserisci gli orari.'}</small><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
     }
     else if(mode==='work') fields=`${hidden}<div class="calendar-edit-summary full"><strong>Lavoro autorizzato durante il riposo</strong><span>${dateLabel(item.start)}${item.end!==item.start?` → ${dateLabel(item.end)}`:''}. Salvando, il Riposo Comunale sarà derogato e mostrato in fuxia.</span></div><label class="full">Nota / autorizzazione<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Es. autorizzazione comunale"></label>`;
     else if(mode==='reduction') fields=`${hidden}<div class="calendar-edit-summary full"><strong>Ferie Comunale originaria</strong><span>${dateLabel(item.start)} → ${dateLabel(item.end)}. La modifica si applica in blocco all'intero periodo.</span></div><label>Nuovo periodo dal<input name="replacementStart" type="date" required value="${esc(item.replacementStart||item.start)}"></label><label>Nuovo periodo al<input name="replacementEnd" type="date" required value="${esc(item.replacementEnd||item.end)}"></label><label class="full">Nota<input name="note" maxlength="160" value="${esc(item.note||'')}" placeholder="Facoltativa"></label>`;
@@ -1574,7 +1582,6 @@
         startField.value=suggested.start;endField.value=suggested.end;
         $('#shiftTimeHint').textContent=suggested.start&&suggested.end?'Orari proposti modificabili.':'Nessuna fascia disponibile: inserisci gli orari.';
       };
-      $('#resetSuggestedTimes').addEventListener('click',()=>{timesEdited=false;applySuggested();});
       startField.addEventListener('input',()=>{timesEdited=true;});endField.addEventListener('input',()=>{timesEdited=true;});
       shiftField.addEventListener('change',()=>{
         if(timesEdited)return;

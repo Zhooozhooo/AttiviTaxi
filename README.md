@@ -1,4 +1,4 @@
-# AttiviTaxi 7.0.0
+# AttiviTaxi 7.0.1
 
 PWA statica e offline-first per la gestione locale di un’attività taxi, aggiornata dal rilascio precedente.
 
@@ -8,10 +8,16 @@ PWA statica e offline-first per la gestione locale di un’attività taxi, aggio
 - **Consuntivo** — stima fiscale, registro corrispettivi, controlli di coerenza e chiusura mensile.
 - **Impostazioni** — profilo, licenza, radiotaxi, PDF turni, ferie e permessi, seconda guida, promemoria e backup.
 
+## Novità 7.0.1
+
+- La data nella modalità **Giorno** del selettore Home è visualizzata come **GG/MM/AAAA** (es. `28/01/2026`), indipendentemente dal formato nativo del browser. Il calendario nativo resta disponibile.
+- Rimossa la data duplicata sotto il selettore Giorno/Mese/Anno.
+- Rimosso il pulsante «Ripristina orari proposti» dalla Scheda turno. La proposta automatica all'apertura e al cambio turno rimane attiva finché gli orari non sono stati modificati manualmente.
+
 ## Novità 7.0.0
 
 - Configurazione persistente degli orari di bypass Mattina e Pomeriggio.
-- Scheda turno con ripristino di orari proposti, salvataggio e chiusura coerenti.
+- Scheda turno con orari proposti, salvataggio e chiusura coerenti.
 - Navigazione Home con data di riferimento unica e cinque indicatori economici/operativi.
 - Demo licenza 4578 simulata fino al 12 dicembre 2026, con turni fino al 10 chiusi e mesi fino a novembre chiusi.
 - Build standalone HTML inclusa.
@@ -21,7 +27,7 @@ I profili e backup precedenti vengono letti mantenendo lo schema storico; le pro
 
 
 - Configurazione persistente degli orari di bypass Mattina e Pomeriggio.
-- Scheda turno con ripristino di orari proposti, salvataggio e chiusura coerenti.
+- Scheda turno con orari proposti, salvataggio e chiusura coerenti.
 - Navigazione Home con data di riferimento unica e cinque indicatori economici/operativi.
 - Demo licenza 4578 simulata fino al 12 dicembre 2026, con turni fino al 10 chiusi e mesi fino a novembre chiusi.
 - Build standalone HTML inclusa.
@@ -50,7 +56,7 @@ Il pulsante **Entra come utente di test** usa il profilo incorporato **Luca Bian
 
 ## Pubblicazione su GitHub Pages
 
-Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings → Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`. Dopo il deploy eseguire un ricaricamento completo per acquisire la cache `attivitaxi-v7.0.0`.
+Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings → Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`. Dopo il deploy eseguire un ricaricamento completo per acquisire la cache `attivitaxi-v7.0.1`.
 
 ## Compatibilità vocale
 

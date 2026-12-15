@@ -445,3 +445,12 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
 .bypass-shift-settings{margin-top:.3rem}
 @media(max-width:760px){.home-kpi-grid{gap:.32rem}.home-kpi{padding:.52rem .24rem;border-radius:9px}.home-kpi span{font-size:clamp(.52rem,2.15vw,.67rem);line-height:1.25}.home-kpi strong{font-size:clamp(.6rem,2.5vw,.79rem)}.dashboard-reference-label{font-size:.59rem}}
 @media(max-width:360px){.home-kpi-grid{gap:.2rem}.home-kpi{padding:.45rem .16rem}.home-kpi strong{font-size:.61rem}}
+
+
+/* La data giornaliera è mostrata in formato italiano, indipendentemente dalla locale del browser.
+   Il controllo date nativo rimane cliccabile e gestisce il calendario. */
+.home-picker-controls{position:relative}
+.home-period-picker .home-picker-controls input.formatted-day{color:transparent;-webkit-text-fill-color:transparent}
+.home-period-picker .home-picker-controls input.formatted-day::-webkit-datetime-edit{color:transparent}
+.dashboard-date-display{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;font-size:clamp(10px,1.2vw,14px);color:var(--ink);font-weight:700;max-width:calc(100% - 46px);overflow:hidden;text-overflow:clip}
+.home-period-picker .home-picker-controls input.formatted-day::-webkit-calendar-picker-indicator{opacity:0}
