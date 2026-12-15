@@ -473,3 +473,18 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
 .home-annual-month-card .annual-absence-summary{align-content:start}
 .annual-absence-summary em.worked{background:#e2f6ec;color:#146f4b}
 .annual-absence-summary em.sick{background:#ffe9e9;color:#9d3434}
+
+
+/* 7.0.4: contenere i campi del limite seconda guida dentro la card, anche su iPhone. */
+.second-driver-card,.second-driver-card .settings-dependent,.second-driver-card .second-driver-limits,.second-driver-card label{min-width:0;max-width:100%}
+.second-driver-card input:not([type=checkbox]),.second-driver-card select{min-width:0;max-width:100%}
+.second-driver-card .second-driver-limits .settings-inline-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));min-width:0}
+.second-driver-card .second-driver-limits{width:100%;overflow-wrap:anywhere}
+.second-driver-card .month-assignment-grid{grid-template-columns:repeat(4,minmax(0,1fr));min-width:0}
+.second-driver-card .assignment-summary{min-width:0;flex-wrap:wrap;overflow-wrap:anywhere}
+/* Ogni spesa in promemoria apre la propria maschera di modifica. */
+.reminder-expense-list{display:grid;gap:.45rem;min-width:0}
+.reminder-expense-row{display:flex;align-items:center;justify-content:space-between;gap:.65rem;min-width:0}
+.reminder-expense-row span{min-width:0;overflow-wrap:anywhere}
+.reminder-expense-row button{flex-shrink:0}
+@media(max-width:420px){.reminder-expense-row{flex-wrap:wrap}.reminder-expense-row button{margin-left:auto}}

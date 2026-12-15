@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '7.0.3';
+  const APP_VERSION = '7.0.4';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -328,7 +328,7 @@
     syncMandatoryHolidays();
     save();
     $('#authView').classList.add('hidden'); $('#appView').classList.remove('hidden');
-    syncIdentity(); populateReportYears(); renderAll(); refreshShiftPdf(); checkExpenseReminders();
+    syncIdentity(); populateReportYears(); renderAll(); refreshShiftPdf(); checkExpenseReminders(); processNotificationExpenseLink();
   }
   function syncIdentity() {
     const name = state.settings.name || store.accounts[userEmail].name || 'Utente';
@@ -496,6 +496,29 @@
   }
   $$('.nav-item[data-view]').forEach(btn => btn.addEventListener('click', () => navigate(btn.dataset.view)));
   $$('[data-view-link]').forEach(btn => btn.addEventListener('click', () => navigate(btn.dataset.viewLink)));
+
+  // Delegated handler: the reminder banner is re-rendered whenever reminders change.
+  document.addEventListener('click', event => {
+    const button=event.target.closest('[data-reminder-expense]');
+    if(button) {event.preventDefault();openReminderExpense(button.dataset.reminderExpense);}
+  });
+  function openReminderExpense(id) {
+    if(!state)return false;
+    const expense=state.expenses.find(item=>String(item.id)===String(id)&&expenseStatus(item.status)==='planned');
+    if(!expense){toast('Questa spesa pianificata non è più disponibile.');return false;}
+    openEntry('expense',expense.id);
+    return true;
+  }
+  function processNotificationExpenseLink() {
+    const params=new URLSearchParams(location.search),id=params.get('expense');
+    if(!id||!state)return;
+    params.delete('expense');
+    if(history.replaceState)history.replaceState(null,'',location.pathname+(params.size?'?'+params:'')+location.hash);
+    openReminderExpense(id);
+  }
+  navigator.serviceWorker?.addEventListener('message',event=>{
+    if(event.data?.type==='attivitaxi-open-expense'&&event.data.expenseId)openReminderExpense(event.data.expenseId);
+  });
 
   function inPeriod(date, type, value) {
     if (type === 'day') return date === value;
@@ -882,7 +905,7 @@
   }
   function reminderMarkup(items) {
     if(!items.length) return '';
-    return `<div class="reminder-content"><span class="reminder-icon">◷</span><div><strong>${items.length===1?'Promemoria spesa pianificata':'Promemoria spese pianificate'}</strong>${items.map(x=>{const days=daysUntil(x.date);return `<span>${esc(x.category||'Spesa')} · ${money(x.amount)} · ${days===1?'domani':'tra 5 giorni'} (${dateLabel(x.date)})</span>`;}).join('')}</div></div><button class="text-btn" type="button" data-view-link="dashboard">Apri Home</button>`;
+    return `<div class="reminder-content"><span class="reminder-icon">◷</span><div><strong>${items.length===1?'Promemoria spesa pianificata':'Promemoria spese pianificate'}</strong><div class="reminder-expense-list">${items.map(x=>{const days=daysUntil(x.date);return `<div class="reminder-expense-row"><span>${esc(x.category||'Spesa')} · ${money(x.amount)} · ${days===1?'domani':'tra 5 giorni'} (${dateLabel(x.date)})</span><button class="secondary compact-action" type="button" data-reminder-expense="${esc(x.id)}" aria-label="Visualizza spesa ${esc(x.category||'Spesa')} del ${esc(dateLabel(x.date))}">Visualizza</button></div>`;}).join('')}</div></div></div>`;
   }
   function renderExpenseReminders() {
     const items=expenseReminderCandidates(), html=reminderMarkup(items);
@@ -890,10 +913,10 @@
   }
   async function showExpenseNotification(item) {
     const days=daysUntil(item.date), title=`Spesa pianificata ${days===1?'domani':'tra 5 giorni'}`;
-    const options={body:`${item.category||'Spesa'} · ${money(item.amount)} · ${dateLabel(item.date)}`,tag:`attivitaxi-expense-${item.id}-${days}`,icon:'icon-192.png',badge:'icon-192.png',data:{view:'dashboard'}};
+    const options={body:`${item.category||'Spesa'} · ${money(item.amount)} · ${dateLabel(item.date)}`,tag:`attivitaxi-expense-${item.id}-${days}`,icon:'icon-192.png',badge:'icon-192.png',data:{view:'expense',expenseId:String(item.id)}};
     try {
       if('serviceWorker' in navigator && location.protocol.startsWith('http')) {const registration=await navigator.serviceWorker.ready; await registration.showNotification(title,options);}
-      else if('Notification' in window) new Notification(title,options);
+      else if('Notification' in window) {const notification=new Notification(title,options);notification.onclick=()=>{window.focus();openReminderExpense(String(item.id));notification.close();};}
       return true;
     } catch { return false; }
   }
@@ -1146,7 +1169,7 @@
     if(!popup)return toast('Consenti l’apertura della finestra di esportazione.');
     const pages=months.map((month,index)=>registerPageMarkup(year,month,index+1)).join('');
     const title=filter.type==='month'?`Registro corrispettivi ${filter.label}`:`Registro corrispettivi ${year}`;
-    popup.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:5mm}*{box-sizing:border-box}html,body{margin:0;background:#d9dde4;font-family:Arial,sans-serif;color:#173252}.register-page{width:200mm;min-height:287mm;margin:7mm auto;padding:1.5mm;background:#fff;page-break-after:always}.register-page:last-child{page-break-after:auto}.register-header{height:25mm;display:grid;grid-template-columns:62mm 1fr 25mm;border:1px solid #4b6d8e}.register-identity{padding:2mm;font-size:7pt;line-height:1.35;border-right:1px solid #4b6d8e;overflow:hidden}.register-heading{display:grid;align-content:center;gap:1.2mm;padding:1.5mm 4mm;font-size:8pt}.register-heading strong{font-size:10pt}.register-heading div{display:flex;justify-content:space-around;padding-top:1mm}.register-page-number{align-self:end;padding:2.5mm 2mm;text-align:right;font-size:8pt}.register-sheet{width:100%;height:202mm;border-collapse:collapse;table-layout:fixed;font-size:5.8pt}.register-sheet th,.register-sheet td{border:1px solid #4b6d8e;padding:.45mm;text-align:center;overflow:hidden}.register-sheet thead{height:20mm}.register-sheet thead th{font-size:5.5pt;line-height:1.05}.register-sheet tbody tr{height:5.55mm}.register-sheet tbody th{font-size:6pt}.register-sheet tbody td:nth-child(4n){background:#e7f0f8}.register-sheet .col-day{width:5mm}.register-sheet .col-total{width:18mm}.register-sheet .col-small{width:8mm}.register-sheet .col-medium{width:12mm}.register-sheet .col-notes{width:39mm}.register-daily-total{text-align:right!important;padding-right:1.2mm!important;font-size:6.5pt;font-weight:700;font-variant-numeric:tabular-nums}.register-day-status{text-align:left!important;padding-left:1.2mm!important;font-size:5.8pt;font-weight:700;color:#563574}.register-sheet tfoot{height:6mm;font-weight:800}.register-footer{height:48mm;display:grid;grid-template-columns:1.35fr 1fr;border:1px solid #4b6d8e;border-top:0;font-size:6pt}.register-footer section{display:grid;grid-auto-rows:1fr}.register-footer section+section{border-left:1px solid #4b6d8e}.register-footer strong,.register-footer div{padding:1mm 1.5mm;border-bottom:1px solid #9cb0c2}.register-footer div:last-child{border-bottom:0}@media print{html,body{background:#fff}.register-page{margin:0}}</style></head><body>${pages}<script>window.addEventListener('load',()=>setTimeout(()=>window.print(),350));<\/script></body></html>`);
+    popup.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:5mm}*{box-sizing:border-box}html,body{margin:0;background:#d9dde4;font-family:Arial,sans-serif;color:#173252}.register-page{width:200mm;min-height:287mm;margin:7mm auto;padding:1.5mm;background:#fff;page-break-after:always}.register-page:last-child{page-break-after:auto}.register-header{height:25mm;display:grid;grid-template-columns:62mm 1fr 25mm;border:1px solid #4b6d8e}.register-identity{padding:2mm;font-size:7pt;line-height:1.35;border-right:1px solid #4b6d8e;overflow:hidden}.register-heading{display:grid;align-content:center;gap:1.2mm;padding:1.5mm 4mm;font-size:8pt}.register-heading strong{font-size:10pt}.register-heading div{display:flex;justify-content:space-around;padding-top:1mm}.register-page-number{align-self:end;padding:2.5mm 2mm;text-align:right;font-size:8pt}.register-sheet{width:100%;height:202mm;border-collapse:collapse;table-layout:fixed;font-size:5.8pt}.register-sheet th,.register-sheet td{border:1px solid #4b6d8e;padding:.45mm;text-align:center;overflow:hidden}.register-sheet thead{height:20mm}.register-sheet thead th{font-size:5.5pt;line-height:1.05}.register-sheet tbody tr{height:5.55mm}.register-sheet tbody th{font-size:6pt}.register-sheet tbody td:nth-child(4n){background:#e7f0f8}.register-sheet .col-day{width:5mm}.register-sheet .col-total{width:18mm}.register-sheet .col-small{width:8mm}.register-sheet .col-medium{width:12mm}.register-sheet .col-notes{width:39mm}.register-daily-total{text-align:right!important;padding-right:1.2mm!important;font-size:6.5pt;font-weight:700;font-variant-numeric:tabular-nums}.register-day-status{text-align:left!important;padding-left:1.2mm!important;font-size:5.8pt;font-weight:700;color:#563574}.register-sheet tfoot{height:6mm;font-weight:800}.register-footer{height:48mm;display:grid;grid-template-columns:1.35fr 1fr;border:1px solid #4b6d8e;border-top:0;font-size:6pt}.register-footer section{display:grid;grid-auto-rows:1fr}.register-footer section+section{border-left:1px solid #4b6d8e}.register-footer strong,.register-footer div{padding:1mm 1.5mm;border-bottom:1px solid #9cb0c2}.register-footer div:last-child{border-bottom:0}@media print{html,body{background:#fff}.register-page{margin:0}.register-export-toolbar{display:none!important}}.register-export-toolbar{position:sticky;top:0;z-index:5;display:flex;justify-content:flex-end;gap:8px;padding:10px 16px;background:#e9eef5;border-bottom:1px solid #bdcad6}.register-export-toolbar button{min-height:40px;padding:9px 20px;border-radius:9px;border:1px solid #496789;background:#fff;color:#173252;font-weight:bold;cursor:pointer}</style></head><body><nav class="register-export-toolbar" aria-label="Azioni registro"><button id="closeRegister" type="button">Chiudi</button></nav>${pages}<script>document.getElementById('closeRegister').addEventListener('click',()=>window.close());window.addEventListener('load',()=>setTimeout(()=>window.print(),350));<\/script></body></html>`);
     popup.document.close(); popup.focus();
     toast(filter.type==='month'?'Registro mensile pronto per il salvataggio in PDF.':'Registro annuale pronto: una pagina per ogni mese.');
   }

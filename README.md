@@ -1,4 +1,4 @@
-# AttiviTaxi 7.0.3
+# AttiviTaxi 7.0.4
 
 PWA statica e offline-first per la gestione locale di un’attività taxi, aggiornata dal rilascio precedente.
 
@@ -7,6 +7,12 @@ PWA statica e offline-first per la gestione locale di un’attività taxi, aggio
 - **Home** — viste Giorno, Mese e Anno, calendario unificato, composizione e movimenti.
 - **Consuntivo** — stima fiscale, registro corrispettivi, controlli di coerenza e chiusura mensile.
 - **Impostazioni** — profilo, licenza, radiotaxi, PDF turni, ferie e permessi, seconda guida, promemoria e backup.
+
+## Novità 7.0.4
+
+- Seconda guida: layout reattivo dei campi del limite attività giornaliera; selettori e date rimangono all’interno della scheda.
+- Registro corrispettivi: nella finestra di esportazione è presente **Chiudi**, nascosto nel PDF stampato.
+- Promemoria: **Visualizza** apre direttamente la specifica spesa pianificata (anche tramite notifica di sistema, quando supportata).
 
 ## Novità 7.0.3
 
@@ -71,7 +77,7 @@ Il pulsante **Entra come utente di test** usa il profilo incorporato **Luca Bian
 
 ## Pubblicazione su GitHub Pages
 
-Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings → Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`. Dopo il deploy eseguire un ricaricamento completo per acquisire la cache `attivitaxi-v7.0.3`.
+Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings → Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`. Dopo il deploy eseguire un ricaricamento completo per acquisire la cache `attivitaxi-v7.0.4`.
 
 ## Compatibilità vocale
 
