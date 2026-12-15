@@ -1,5 +1,41 @@
-# AttiviTaxi 6.0.6
+# AttiviTaxi 6.0.5
 
-Aggiornamento della 6.0.5: correzione proposta orari scheda turno e indicatori Incassi, Spese pagate, Saldo nelle viste Giorno/Mese/Anno.
+PWA statica e offline-first per la gestione locale di un’attività taxi, aggiornata dal rilascio precedente.
 
-Pubblicazione: caricare tutti i file dello ZIP nella root di GitHub Pages. Eseguire prima backup JSON.
+## Moduli
+
+- **Home** — viste Giorno, Mese e Anno, calendario unificato, composizione e movimenti.
+- **Consuntivo** — stima fiscale, registro corrispettivi, controlli di coerenza e chiusura mensile.
+- **Impostazioni** — profilo, licenza, radiotaxi, PDF turni, ferie e permessi, seconda guida, promemoria e backup.
+
+## Novità 6.0.5
+
+- Nei giorni passati con **Turno previsto senza incassi** il turno ufficiale non viene più mostrato come evento separato, né nella vista Giorno né nel calendario mensile.
+- La **Scheda turno** propone automaticamente ora di inizio e fine in base al turno ufficiale e alla disciplina oraria del giorno: feriale, fine settimana o periodo di riduzione.
+- Se si cambia turno nella scheda, gli orari proposti vengono aggiornati finché non sono stati modificati manualmente.
+- La compilazione vocale riconosce gli importi scritti o dettati con `euro`, `€` oppure senza indicazione della valuta.
+- Sono gestiti importi con virgola o punto decimale e il formato italiano con separatore delle migliaia.
+- Nessun movimento viene salvato automaticamente: l’utente deve sempre controllare i campi e premere **Salva**.
+
+## Esempi vocali
+
+- `Incasso 35 con Uber oggi.`
+- `Incasso 35,50 € con Uber oggi, turno Mattina 2.`
+- `Spesa 48 di carburante oggi pagata con carta.`
+- `Spesa di 1.234,56 euro per manutenzione.`
+
+## Profilo demo
+
+Il pulsante **Entra come utente di test** usa il profilo incorporato **Luca Bianchi · licenza 4578** e conserva il calcolo ufficiale della turnazione 2026. Dal 7 al 10 dicembre il calendario mostra soltanto **Turno previsto senza incassi**, senza duplicare il turno T2.
+
+## Pubblicazione su GitHub Pages
+
+Caricare tutti i file del pacchetto nella root del branch `main`. In **Settings → Pages** usare **Deploy from a branch**, branch `main`, cartella `/(root)`. Dopo il deploy eseguire un ricaricamento completo per acquisire la cache `attivitaxi-v6.0.5`.
+
+## Compatibilità vocale
+
+Il riconoscimento diretto usa `SpeechRecognition` / `webkitSpeechRecognition` quando disponibile e richiede il permesso del microfono. In Safari/PWA iPhone il supporto può variare; in quel caso il campo testuale consente di usare il microfono della tastiera iOS. La qualità dipende dal dispositivo, dal browser, dalla connessione e dal rumore ambientale.
+
+## Avvertenze
+
+Turni, Riposo Comunale e Ferie Comunali automatiche seguono i dati ufficiali incorporati della D.D. QG/2926/2025. Le stime fiscali sono gestionali e devono essere verificate con il commercialista. Utilizzare la funzione vocale solo a veicolo fermo.
