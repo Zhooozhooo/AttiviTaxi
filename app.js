@@ -719,11 +719,21 @@
     const hours=valid.reduce((sum,item)=>sum+shiftDurationHours(item.startTime,item.endTime),0);
     return {days,hours,closed:records.length,incomplete:records.length-valid.length};
   }
+  function renderHomeKpis(type,value,data) {
+    const work=homeWorkStats(type,value),label=(work.hours.toLocaleString('it-IT',{maximumFractionDigits:2}))+' h';
+    const fields=[['homeKpiDays',String(work.days)],['homeKpiHours',label],['homeKpiRevenue',money(data.revenueTotal)],['homeKpiExpenses',money(data.expenseTotal)],['homeKpiBalance',money(data.margin)]];
+    fields.forEach(([id,text])=>$('#'+id).textContent=text);
+    $('#homeKpiDays').parentElement.title=`${work.closed} turni chiusi; ${work.days} giornate con orari validi`;
+    $('#homeKpiHours').parentElement.title=`${work.closed} turni chiusi; ${work.incomplete} senza orari completi o validi`;
+    $('#homeKpiRevenue').parentElement.title='Incassi lordi del periodo';
+    $('#homeKpiBalance').parentElement.title='Incassi netti da fee meno spese pagate';
+    $('#homeKpiBalance').parentElement.classList.toggle('negative',data.margin<0);
+  }
   function renderDashboard() {
     const value = homePeriodValue();
     if(closureCalendarFocus&&(dashPeriod!=='month'||value!==closureCalendarFocus.month))closureCalendarFocus=null;
     const d = totals(dashPeriod,value);
-    // Indicatori sintetici rimossi dalla Home nelle viste Giorno/Mese/Anno.
+    renderHomeKpis(dashPeriod,value,d);
     $('#revenueTotalBadge').textContent = money(d.revenueTotal);
     $('#expenseTotalBadge').textContent = money(d.expenseTotal);
     const revenueCounts=d.revenues.reduce((counts,item)=>{counts[item.method]=(counts[item.method]||0)+1;return counts;},{});

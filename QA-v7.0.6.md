@@ -11,3 +11,8 @@
 - Completare registrazione in tre passaggi su iPhone/Safari: non deve aprirsi il client email.
 - Verificare login, codice di recupero password, cambio password e riavvio offline della PWA.
 - Verificare schede Home, Consuntivo, Impostazioni e demo.
+
+## Ripristino KPI Home
+- Controllo presenza delle cinque card, dei relativi ID e della chiamata di aggiornamento nelle tre viste.
+- Verifica della parità PWA/standalone e del fatto che il riepilogo agenda «N voci · X € netto» rimanga assente.
+- Test manuali ancora necessari: controllo dei KPI su dati reali, passaggio Giorno/Mese/Anno e aggiornamento offline su Safari/iPhone.

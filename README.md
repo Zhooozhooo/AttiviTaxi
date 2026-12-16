@@ -99,3 +99,6 @@ Turni, Riposo Comunale e Ferie Comunali automatiche seguono i dati ufficiali inc
 - Eliminata la conferma della registrazione via email: rimossi pulsante, testo informativo e gestione della bozza di posta.
 - Dopo la creazione l’account è subito utilizzabile; resta la schermata per copiare il codice di recupero password, necessario per reimpostarla offline.
 - Conservati accesso, registrazione in tre passaggi, recupero credenziali, cambio password e dati locali.
+
+## Correzione 7.0.6 — cinque indicatori Home
+Gli indicatori Giorni lavorati, Ore lavorate, Incassi, Spese pagate e Saldo sono stati ripristinati per Giorno, Mese e Anno. Rimane rimosso soltanto il badge testuale aggregato dell'agenda («9 voci · 255,17 € netto» nell'esempio). La cache offline ha un identificatore aggiornato per applicare la correzione.
