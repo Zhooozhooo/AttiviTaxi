@@ -1,4 +1,4 @@
-# AttiviTaxi 7.0.4
+# AttiviTaxi 7.0.6
 
 PWA statica e offline-first per la gestione locale di un’attività taxi, aggiornata dal rilascio precedente.
 
@@ -86,3 +86,16 @@ Il riconoscimento diretto usa `SpeechRecognition` / `webkitSpeechRecognition` qu
 ## Avvertenze
 
 Turni, Riposo Comunale e Ferie Comunali automatiche seguono i dati ufficiali incorporati della D.D. QG/2926/2025. Le stime fiscali sono gestionali e devono essere verificate con il commercialista. Utilizzare la funzione vocale solo a veicolo fermo.
+
+## Novità 7.0.5
+- Rimossi i riquadri KPI e gli indicatori riepilogativi in alto alle viste Giorno, Mese e Anno. Le schede e i movimenti restano disponibili.
+- Controllo di coerenza: evidenziazione gialla senza modificare la dimensione normale del font, anche su schermi piccoli.
+- Accesso: recupero email dell'utente tramite anagrafica locale e recupero password tramite codice monouso locale salvato alla registrazione/ultimo cambio. Non è possibile ripristinare la password precedente o recuperarla da un altro dispositivo.
+- Impostazioni: cambio password con verifica password corrente e rigenerazione del codice di recupero.
+- La registrazione è immediata e non richiede conferme via email. Non vengono preparati né inviati messaggi di conferma. Il codice di recupero password viene mostrato una volta sul dispositivo.
+- I profili precedenti rimangono leggibili; per i profili esistenti senza codice di recupero serve il cambio password autenticato per generarne uno.
+
+## Novità 7.0.6
+- Eliminata la conferma della registrazione via email: rimossi pulsante, testo informativo e gestione della bozza di posta.
+- Dopo la creazione l’account è subito utilizzabile; resta la schermata per copiare il codice di recupero password, necessario per reimpostarla offline.
+- Conservati accesso, registrazione in tre passaggi, recupero credenziali, cambio password e dati locali.

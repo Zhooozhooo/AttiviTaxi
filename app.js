@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '7.0.4';
+  const APP_VERSION = '7.0.6';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -312,6 +312,77 @@
     const digest = await crypto.subtle.digest('SHA-256', bytes);
     return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
   }
+  function newRecoveryCode() {
+    const bytes=new Uint8Array(18);
+    crypto.getRandomValues(bytes);
+    return [...bytes].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+  }
+  async function setCredentials(account,password,code) {
+    account.salt=uuid();
+    account.hash=await hashPassword(password,account.salt);
+    account.recoverySalt=uuid();
+    account.recoveryHash=await hashPassword(code,account.recoverySalt);
+    delete account.legacyPassword;
+  }
+  function showRecoveryCode(code,isRegistration=false) {
+    $('#registrationCompleteTitle').textContent=isRegistration?'Registrazione completata':'Password aggiornata';
+    $('#registrationRecoveryCode').textContent=code;
+    $('#registrationCompleteDialog').showModal();
+  }
+  $('#copyRecoveryCode').addEventListener('click',async()=>{
+    try {await navigator.clipboard.writeText($('#registrationRecoveryCode').textContent);toast('Codice copiato.');}
+    catch {toast('Seleziona il codice per copiarlo e conservarlo.');}
+  });
+  $('#closeRegistrationComplete').addEventListener('click',()=>$('#registrationCompleteDialog').close());
+  let recoveryMode='username';
+  function openRecovery(mode) {
+    recoveryMode=mode;
+    $('#recoveryTitle').textContent=mode==='username'?'Recupero nome utente':'Recupero password';
+    $('#recoveryIntro').textContent=mode==='username'?'Inserisci i dati anagrafici del profilo presente su questo dispositivo.':'Per impostare una nuova password serve il codice di recupero ottenuto alla registrazione o all’ultimo cambio password. Senza codice non è possibile recuperare la password offline.';
+    $('#recoverUsernameFields').classList.toggle('hidden',mode!=='username');
+    $('#recoverPasswordFields').classList.toggle('hidden',mode!=='password');
+    $('#recoveryResult').textContent='';
+    $('#recoveryForm').reset();
+    $('#recoverEmail').value=$('#loginEmail').value.trim();
+    $('#recoveryDialog').showModal();
+  }
+  $('#recoverUsernameBtn').addEventListener('click',()=>openRecovery('username'));
+  $('#recoverPasswordBtn').addEventListener('click',()=>openRecovery('password'));
+  $('#cancelRecovery').addEventListener('click',()=>$('#recoveryDialog').close());
+  $('#recoveryForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(recoveryMode==='username') {
+      const first=$('#recoverFirstName').value.trim().toLowerCase(),last=$('#recoverLastName').value.trim().toLowerCase(),tax=$('#recoverTaxCode').value.trim().toUpperCase();
+      if(!first||!last||!tax)return toast('Compila tutti i dati per recuperare il nome utente.');
+      const found=Object.entries(store.accounts).filter(([,account])=>{
+        const settings=account.data?.settings||{};
+        return String(settings.firstName||'').trim().toLowerCase()===first && String(settings.lastName||'').trim().toLowerCase()===last && String(settings.taxCode||'').trim().toUpperCase()===tax;
+      });
+      $('#recoveryResult').textContent=found.length?`Email di accesso: ${found.map(([email])=>email).join(', ')}`:'Nessun profilo locale corrisponde a questi dati.';
+      return;
+    }
+    const email=$('#recoverEmail').value.trim().toLowerCase(),code=$('#recoverCode').value.trim().toUpperCase();
+    const password=$('#recoverNewPassword').value,confirmation=$('#recoverConfirmPassword').value;
+    if(password.length<6||password!==confirmation)return toast('Le due nuove password devono coincidere (almeno 6 caratteri).');
+    const account=store.accounts[email];
+    if(!account?.recoveryHash||!account.recoverySalt||account.recoveryHash!==await hashPassword(code,account.recoverySalt))return toast('Codice di recupero non valido o non disponibile per questo profilo.');
+    const nextCode=newRecoveryCode();
+    await setCredentials(account,password,nextCode);
+    persistStore();$('#recoveryDialog').close();
+    showRecoveryCode(nextCode);
+    toast('Password recuperata. Conserva il nuovo codice.');
+  });
+  $('#changePasswordForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const account=store.accounts[userEmail];if(!account)return;
+    const old=$('#oldPassword').value,password=$('#newPassword').value;
+    if(password.length<6||password!==$('#confirmPassword').value)return toast('Le nuove password non coincidono o sono troppo corte.');
+    const valid=account.hash ? account.hash===await hashPassword(old,account.salt) : account.legacyPassword===old;
+    if(!valid)return toast('Password attuale non corretta.');
+    const code=newRecoveryCode();await setCredentials(account,password,code);persistStore();e.target.reset();
+    showRecoveryCode(code);toast('Password cambiata. Conserva il nuovo codice.');
+  });
+
   function toast(message) {
     const el = $('#toast'); el.textContent = message; el.classList.add('show');
     clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 2600);
@@ -434,11 +505,13 @@
     const email = $('#registerEmail').value.trim().toLowerCase();
     const password = $('#registerPassword').value;
     if (store.accounts[email]) return toast('Esiste già un profilo con questa email.');
-    const salt = uuid();
     const data=defaultData(name),secondDriver=$('#registerSecondDriver').checked,assignedMonths=secondDriver?selectedRegistrationSecondDriverMonths():[],startYear=Number($('#registerStartYear').value)||Number(currentYear),fiscalRegime=$('#registerFiscalRegime').value==='ordinary'?'ordinary':'flat';
     data.settings={...data.settings,name,firstName,lastName,taxCode,businessMode,vatNumber,radioTaxi:selectedValues('#registerRadioTaxiGrid'),license:Number.parseInt($('#registerLicense').value,10),startYear,fiscalRegime,taxRateFirst:5,taxRateAfter:15,licenseType:$('#registerLicenseType').value||'ordinary',shiftMode:$('#registerShiftMode').value||'official',secondDriver,secondDriverAssignments:assignedMonths.length?{[currentYear]:assignedMonths}:{}};
-    store.accounts[email] = {name, salt, hash:await hashPassword(password, salt), createdAt:new Date().toISOString(), data};
-    persistStore(); userEmail = email; localStorage.setItem(SESSION_KEY, email); enterApp(); toast('Profilo creato. Benvenuto!');
+    const recoveryCode=newRecoveryCode();
+    const account={name, createdAt:new Date().toISOString(),data};
+    await setCredentials(account,password,recoveryCode);store.accounts[email]=account;
+    persistStore();userEmail=email;localStorage.setItem(SESSION_KEY,email);enterApp();
+    showRecoveryCode(recoveryCode,true);toast('Profilo creato. Conserva il codice di recupero.');
   });
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault();
@@ -646,21 +719,11 @@
     const hours=valid.reduce((sum,item)=>sum+shiftDurationHours(item.startTime,item.endTime),0);
     return {days,hours,closed:records.length,incomplete:records.length-valid.length};
   }
-  function renderHomeKpis(type,value,data) {
-    const work=homeWorkStats(type,value),label=(work.hours.toLocaleString('it-IT',{maximumFractionDigits:2}))+' h';
-    const fields=[['homeKpiDays',String(work.days)],['homeKpiHours',label],['homeKpiRevenue',money(data.revenueTotal)],['homeKpiExpenses',money(data.expenseTotal)],['homeKpiBalance',money(data.margin)]];
-    fields.forEach(([id,text])=>$('#'+id).textContent=text);
-    $('#homeKpiDays').parentElement.title=`${work.closed} turni chiusi; ${work.days} giornate con orari validi`;
-    $('#homeKpiHours').parentElement.title=`${work.closed} turni chiusi; ${work.incomplete} senza orari completi o validi`;
-    $('#homeKpiRevenue').parentElement.title='Incassi lordi del periodo';
-    $('#homeKpiBalance').parentElement.title='Incassi netti da fee meno spese pagate';
-    $('#homeKpiBalance').parentElement.classList.toggle('negative',data.margin<0);
-  }
   function renderDashboard() {
     const value = homePeriodValue();
     if(closureCalendarFocus&&(dashPeriod!=='month'||value!==closureCalendarFocus.month))closureCalendarFocus=null;
     const d = totals(dashPeriod,value);
-    renderHomeKpis(dashPeriod,value,d);
+    // Indicatori sintetici rimossi dalla Home nelle viste Giorno/Mese/Anno.
     $('#revenueTotalBadge').textContent = money(d.revenueTotal);
     $('#expenseTotalBadge').textContent = money(d.expenseTotal);
     const revenueCounts=d.revenues.reduce((counts,item)=>{counts[item.method]=(counts[item.method]||0)+1;return counts;},{});
@@ -718,7 +781,7 @@
   function renderHomeDay() {
     const value=homePeriodValue(),rows=homeRows('day',value),data=homeTransactionTotals('day',value);
     $('#homeDayTitle').textContent=`${homeTypeLabel()} · ${dateLabel(value)}`;
-    $('#homeDayCount').textContent=`${rows.length} ${rows.length===1?'voce':'voci'} · ${homeTotalLabel(data)}`;
+
     const schedule=scheduleForDate(value),shift=schedule.shift,shiftRecord=shiftRecordForDate(value),holidays=holidaysForDate(value),automatic=holidays.filter(h=>h.locked),personal=holidays.filter(h=>!h.locked),calendarExceptions=schedule.exceptions.filter(item=>item.kind!=='reduction');
     const missingActivity=value<today&&!data.revenues.length&&!shift&&!schedule.weeklyRest&&!automatic.length&&!personal.length&&!calendarExceptions.length;
     const hasAbsence=!!(schedule.weeklyRest||schedule.forceRest||automatic.length||personal.length);
@@ -790,7 +853,7 @@
     }
     const data=homeTransactionTotals('month',value);
     $('#homeMonthTitle').textContent=`${monthLabel(value).replace(/^./,c=>c.toUpperCase())} · ${homeTypeLabel()}`;
-    $('#homeMonthTotal').textContent=homeTotalLabel(data);
+
     $('#homeMonthGrid').innerHTML=cells.join('');
     const legend=[];
     if(homeIncludes('revenues'))legend.push('<span><i class="revenue"></i>Incassi</span>');
@@ -827,7 +890,7 @@
   function renderHomeYear() {
     const value=String(homePeriodValue());
     $('#homeYearTitle').textContent=`Riepilogo giornate ${value} per mese`;
-    $('#homeYearTotal').textContent='';
+
     $('#homeYearGrid').innerHTML=monthNames.map((_,index)=>homeYearMonth(value,index)).join('');
   }
   function renderHomeViews() {

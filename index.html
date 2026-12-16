@@ -40,6 +40,7 @@
 <label>Email<input autocomplete="username" id="loginEmail" placeholder="nome@email.it" required="" type="email"/></label>
 <label>Password<input autocomplete="current-password" id="loginPassword" minlength="6" placeholder="Almeno 6 caratteri" required="" type="password"/></label>
 <button class="primary wide" type="submit">Accedi</button>
+<div class="auth-help-actions"><button class="text-btn" id="recoverUsernameBtn" type="button">Recupera nome utente</button><button class="text-btn" id="recoverPasswordBtn" type="button">Recupera password</button></div>
 <div aria-hidden="true" class="auth-divider"><span>oppure</span></div>
 <div class="test-login-card">
 <div class="test-login-copy"><span class="test-badge">TEST</span><div><strong>Prova AttiviTaxi con dati già caricati</strong><small>Simulazione licenza 4578, dal 1° gennaio al 12 dicembre 2026 (con riposi e ferie).</small></div></div>
@@ -106,9 +107,20 @@
 <div class="registration-actions"><button class="secondary" id="registerFiscalBack" type="button"><span aria-hidden="true">←</span> Indietro</button><button class="primary" type="submit">Crea profilo</button></div>
 </fieldset>
 </form>
-<div class="privacy-note"><span>⌁</span><p><strong>Archivio locale.</strong> Password protetta con hash; nessun dato viene inviato online.</p></div>
+<div class="privacy-note"><span>⌁</span><p><strong>Archivio locale.</strong> Account e password sono memorizzati su questo dispositivo. Non è richiesta alcuna conferma via email per usare il profilo.</p></div>
 </div>
 </section>
+<dialog class="modal credential-modal" id="recoveryDialog" aria-labelledby="recoveryTitle"><form id="recoveryForm" class="credential-form">
+<h2 id="recoveryTitle">Recupero credenziali</h2><p class="muted" id="recoveryIntro"></p>
+<div id="recoverUsernameFields" class="hidden"><label>Nome<input id="recoverFirstName" autocomplete="given-name" maxlength="50"/></label><label>Cognome<input id="recoverLastName" autocomplete="family-name" maxlength="50"/></label><label>Codice fiscale<input id="recoverTaxCode" maxlength="16" autocomplete="off"/></label></div>
+<div id="recoverPasswordFields" class="hidden"><label>Email del profilo<input id="recoverEmail" type="email" autocomplete="username"/></label><label>Codice di recupero salvato alla registrazione<input id="recoverCode" type="text" autocomplete="off" spellcheck="false"/></label><label>Nuova password<input id="recoverNewPassword" type="password" minlength="6" autocomplete="new-password"/></label><label>Conferma nuova password<input id="recoverConfirmPassword" type="password" minlength="6" autocomplete="new-password"/></label></div>
+<p class="muted" id="recoveryResult" aria-live="polite"></p><div class="credential-actions"><button class="secondary" id="cancelRecovery" type="button">Annulla</button><button class="primary" type="submit">Conferma</button></div>
+</form></dialog>
+<dialog class="modal credential-modal" id="registrationCompleteDialog" aria-labelledby="registrationCompleteTitle"><div class="credential-form">
+<h2 id="registrationCompleteTitle">Registrazione completata</h2><p>Conserva questo codice: è necessario per recuperare la password su questo dispositivo. <strong>Non sarà più mostrato.</strong></p>
+<output class="recovery-key" id="registrationRecoveryCode"></output><button class="secondary" id="copyRecoveryCode" type="button">Copia codice</button>
+<div class="credential-actions"><button class="primary" id="closeRegistrationComplete" type="button">Ho salvato il codice</button></div>
+</div></dialog>
 <div class="app-shell hidden" id="appView">
 <aside class="sidebar">
 <div class="sidebar-brand"><div class="brand-mark small brand-mark-logo"><img alt="" src="icon-192.png"/></div><div><strong>AttiviTaxi</strong><span>Business cockpit</span></div></div>
@@ -150,11 +162,11 @@
 </fieldset>
 </div>
 </div>
-<section class="home-kpi-grid" aria-label="Indicatori del periodo"><div class="home-kpi home-kpi-days"><span>Giorni lavorati</span><strong id="homeKpiDays">0</strong></div><div class="home-kpi home-kpi-hours"><span>Ore lavorate</span><strong id="homeKpiHours">0 h</strong></div><div class="home-kpi home-kpi-revenue"><span>Incassi</span><strong id="homeKpiRevenue">0,00 €</strong></div><div class="home-kpi home-kpi-expenses"><span>Spese pagate</span><strong id="homeKpiExpenses">0,00 €</strong></div><div class="home-kpi home-kpi-balance"><span>Saldo</span><strong id="homeKpiBalance">0,00 €</strong></div></section>
+
 <div aria-live="polite" class="reminder-banner hidden" id="globalReminderBanner" role="status"></div>
 <section class="home-period-view" id="homeDayView">
 <article class="card home-day-card">
-<div class="card-heading"><div><p class="eyebrow">AGENDA DEL GIORNO</p><h3 id="homeDayTitle">Movimenti del giorno</h3></div><span class="pill" id="homeDayCount"></span></div>
+<div class="card-heading"><div><p class="eyebrow">AGENDA DEL GIORNO</p><h3 id="homeDayTitle">Movimenti del giorno</h3></div></div>
 <div class="home-day-context" id="homeDayContext"></div>
 <div class="home-day-list" id="homeDayList"></div>
 <div class="empty hidden" id="homeDayEmpty"></div>
@@ -162,7 +174,7 @@
 </section>
 <section class="home-period-view hidden" id="homeMonthView">
 <article class="card home-calendar-card">
-<div class="card-heading"><div><p class="eyebrow">CALENDARIO UNIFICATO</p><h3 id="homeMonthTitle">Calendario mensile</h3></div><span class="pill" id="homeMonthTotal"></span></div>
+<div class="card-heading"><div><p class="eyebrow">CALENDARIO UNIFICATO</p><h3 id="homeMonthTitle">Calendario mensile</h3></div></div>
 <div class="home-calendar-scroll">
 <div aria-hidden="true" class="home-calendar-weekdays"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div>
 <div class="home-month-grid" id="homeMonthGrid"></div>
@@ -172,7 +184,7 @@
 </section>
 <section class="home-period-view hidden" id="homeYearView">
 <article class="card home-year-card">
-<div class="card-heading"><div><p class="eyebrow">PANORAMICA ANNUALE</p><h3 id="homeYearTitle">Anno per mese</h3></div><span class="pill" id="homeYearTotal"></span></div>
+<div class="card-heading"><div><p class="eyebrow">PANORAMICA ANNUALE</p><h3 id="homeYearTitle">Anno per mese</h3></div></div>
 
 <div class="home-year-grid" id="homeYearGrid"></div>
 
@@ -221,7 +233,9 @@
 <div class="holiday-list compact-holiday-list" id="holidayList"></div>
 <div class="empty hidden" id="holidayEmpty"></div>
 </article>
-<article class="card settings-card data-settings-card"><p class="eyebrow">DATI</p><h3>Backup e ripristino</h3><p class="muted">Scarica una copia completa del profilo o importa un backup precedente.</p><div class="app-version-row"><span>Versione applicativo</span><strong id="settingsAppVersion">7.0.4</strong></div><div class="stack-actions"><button class="secondary" id="exportData" type="button">Esporta backup JSON</button><label class="file-button">Importa backup JSON<input accept="application/json" id="importData" type="file"/></label><button class="secondary hidden" id="resetDemoProfile" type="button">Ripristina dati demo</button><button class="text-btn danger" id="deleteProfile" type="button">Elimina questo profilo</button></div></article>
+<article class="card settings-card credential-settings-card"><p class="eyebrow">SICUREZZA</p><h3>Cambio password</h3><p class="muted">Modifica la password di questo profilo locale. Il codice di recupero attuale verrà sostituito con uno nuovo.</p>
+<form id="changePasswordForm" class="credential-form"><label>Password attuale<input id="oldPassword" type="password" autocomplete="current-password" required/></label><label>Nuova password<input id="newPassword" type="password" minlength="6" autocomplete="new-password" required/></label><label>Conferma nuova password<input id="confirmPassword" type="password" minlength="6" autocomplete="new-password" required/></label><button class="secondary" type="submit">Cambia password</button></form></article>
+<article class="card settings-card data-settings-card"><p class="eyebrow">DATI</p><h3>Backup e ripristino</h3><p class="muted">Scarica una copia completa del profilo o importa un backup precedente.</p><div class="app-version-row"><span>Versione applicativo</span><strong id="settingsAppVersion">7.0.6</strong></div><div class="stack-actions"><button class="secondary" id="exportData" type="button">Esporta backup JSON</button><label class="file-button">Importa backup JSON<input accept="application/json" id="importData" type="file"/></label><button class="secondary hidden" id="resetDemoProfile" type="button">Ripristina dati demo</button><button class="text-btn danger" id="deleteProfile" type="button">Elimina questo profilo</button></div></article>
 <article class="card settings-card reminder-settings-card"><p class="eyebrow">PROMEMORIA SPESE</p><h3>Scadenze pianificate</h3><label class="toggle-row"><span>Promemoria 5 giorni e 1 giorno prima</span><input id="settingsExpenseReminders" type="checkbox"/></label><button class="secondary" id="enableExpenseNotifications" type="button">Attiva notifiche di sistema</button><p class="muted" id="notificationStatus"></p><p class="muted">I promemoria nell’app sono sempre verificati all’apertura. Le notifiche di sistema dipendono dai permessi del browser e, su iPhone, richiedono l’installazione dalla schermata Home.</p></article>
 </div>
 </div>
