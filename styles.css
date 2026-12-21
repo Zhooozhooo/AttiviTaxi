@@ -616,3 +616,15 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
 #entryFields .revenue-time-label{display:flex;flex-direction:column;align-self:stretch;gap:6px}
 #entryFields .revenue-time-label input{width:100%;min-height:42px;box-sizing:border-box}
 #entryFields .revenue-time-info{grid-column:auto!important;align-self:start;margin:-2px 0 8px;color:#748399;font-size:.78rem;line-height:1.35}
+
+/* 8.0.5: month header, centered statuses and aligned input help */
+#homeMonthView .card-heading{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:3px!important}
+#homeMonthView .card-heading .eyebrow{display:block!important;width:100%;margin:0!important}
+#homeMonthView .card-heading h3{display:block!important;width:100%;margin:0!important}
+#dashboardMonthList .flat-calendar-link,.home-annual-month-card.flat-period-row .annual-absence-summary{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important}
+#dashboardMonthList .flat-calendar-link .calendar-status-pill{justify-content:center!important}
+.home-annual-month-card.flat-period-row .annual-absence-summary{margin:0!important;gap:4px!important}
+#entryFields .revenue-time-label{justify-content:flex-start!important}
+#entryFields .revenue-time-label .revenue-time-info{display:block!important;grid-column:auto!important;align-self:auto!important;margin:0!important;padding:0!important;font-size:inherit!important;line-height:inherit!important;font-weight:inherit!important;color:inherit!important}
+#entryFields .revenue-time-label .field-hint{font-size:.78rem!important;font-weight:600!important;color:#6f7b91!important;line-height:1.4!important}
+@media(max-width:1000px){.home-annual-month-card.flat-period-row .annual-absence-summary{justify-content:flex-start!important;flex-wrap:wrap!important}}
