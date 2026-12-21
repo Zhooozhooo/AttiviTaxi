@@ -687,3 +687,29 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
   #homeYearGrid .v807-calendar-block{min-height:0!important;height:auto!important}
   #homeYearGrid .v807-status-list{min-height:0!important;height:auto!important}
 }
+
+/* 8.0.10: unified Home row system, desktop layout retained, compact mobile flow. */
+#homeDayList .home-entry,
+#dashboardMonthList .v807-period-row,
+#homeYearGrid .v807-period-row {box-sizing:border-box!important;min-height:0!important;padding:14px 20px!important;border-bottom:1px solid #e5e9ee!important;align-items:center!important;align-content:center!important;row-gap:8px!important;column-gap:12px!important;background:#fff!important}
+#homeDayList .home-entry:last-child,#dashboardMonthList .v807-period-row:last-child,#homeYearGrid .v807-period-row:last-child{border-bottom:0!important}
+#homeDayList .home-entry-main,#dashboardMonthList .v807-calendar-block,#homeYearGrid .v807-calendar-block{min-width:0!important;min-height:0!important;height:auto!important}
+#dashboardMonthList .v807-calendar-details,#homeYearGrid .v807-calendar-details,#homeYearGrid .v807-status-list{min-height:0!important;height:auto!important;align-self:center!important;align-content:center!important}
+#dashboardMonthList .v807-period-row .flat-finance-link,#homeYearGrid .v807-period-row .annual-money{flex:0 0 auto!important;width:max-content!important;max-width:100%!important;min-height:0!important;height:auto!important;display:flex!important;flex-flow:row nowrap!important;align-items:center!important;gap:10px!important;padding:0!important;margin-left:auto!important}
+#dashboardMonthList .finance-values,#homeYearGrid .finance-values{display:flex!important;flex-direction:column!important;align-items:flex-end!important;text-align:right!important;gap:4px!important;min-height:0!important;white-space:nowrap!important}
+#dashboardMonthList .pencil-action,#homeYearGrid .pencil-action{flex:0 0 34px!important;width:34px!important;height:34px!important;position:static!important;margin:0!important;align-self:center!important}
+#homeYearGrid .v807-calendar-block:hover,#dashboardMonthList .v807-calendar-block:hover,#homeYearGrid .annual-money:hover,#dashboardMonthList .flat-finance-link:hover{outline:0!important;box-shadow:none!important;border-color:transparent!important}
+@media(max-width:760px){
+ #homeDayList .home-entry,#dashboardMonthList .v807-period-row,#homeYearGrid .v807-period-row{padding:10px 12px!important;gap:7px 10px!important;justify-content:flex-start!important;align-content:start!important;align-items:center!important}
+ #homeDayList .home-entry{display:grid!important;grid-template-columns:42px minmax(0,1fr)!important}
+ #homeDayList .home-entry-icon{grid-column:1!important;grid-row:1!important}
+ #homeDayList .home-entry-main{grid-column:2!important;grid-row:1!important;flex-basis:auto!important;width:100%!important}
+ #homeDayList .home-entry-main>div{display:flex!important;flex-flow:row wrap!important;align-items:center!important;gap:4px 7px!important}
+ #homeDayList .home-entry-amount{grid-column:2!important;grid-row:2!important;justify-self:start!important;margin:0!important;white-space:nowrap!important}
+ #homeDayList .home-entry>.edit-btn{grid-column:2!important;grid-row:2!important;justify-self:end!important;margin:0!important}
+ #dashboardMonthList .v807-period-row,#homeYearGrid .v807-period-row{display:flex!important;flex-wrap:wrap!important;align-items:center!important}
+ #dashboardMonthList .v807-calendar-block,#homeYearGrid .v807-calendar-block{flex:1 1 100%!important;width:100%!important;min-height:0!important;height:auto!important;align-self:auto!important}
+ #dashboardMonthList .v807-period-row .flat-finance-link,#homeYearGrid .v807-period-row .annual-money{flex:0 0 auto!important;margin:0!important;align-self:flex-start!important;justify-content:flex-start!important;max-width:100%!important}
+ #dashboardMonthList .finance-values,#homeYearGrid .finance-values{align-items:flex-start!important;text-align:left!important}
+ #homeYearGrid .v807-status-list,#homeYearGrid .annual-absence-summary{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;align-content:start!important}
+}
