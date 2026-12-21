@@ -502,3 +502,18 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
 .credential-actions{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:flex-end}
 .recovery-key{display:block;padding:.95rem;border:1px solid var(--line);border-radius:9px;font-family:monospace;font-size:1rem;word-break:break-all;background:#f5f8fc}
 .credential-settings-card .credential-form{padding:.65rem 0 0}
+
+/* AttiviTaxi 8.0.0: dedicated calendar and dashboard lists */
+#view-home{display:none}#view-home.active{display:block}
+.calendar-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.calendar-month-nav{display:flex;align-items:center;gap:8px;font-size:14px}
+.calendar-month-nav button{border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;color:#183153}
+.period-list{display:flex;flex-direction:column;gap:8px}
+.period-list-row,.home-annual-month-card{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px;border:1px solid #e1e7ee;border-radius:12px;background:#fff;width:100%;text-align:left}
+.period-link,.annual-absence-summary,.annual-money{border:0;background:#f2f6fa;color:#184569;border-radius:8px;padding:8px 10px;cursor:pointer;font:inherit;text-align:left}
+.annual-absence-summary,.annual-money{display:block;flex:1 1 210px}
+#homeYearGrid{display:flex;flex-direction:column;grid-template-columns:none}
+#homeMonthView .home-calendar-card{display:none}
+@media(max-width:390px){.period-list-row,.home-annual-month-card{align-items:stretch;flex-direction:column}.calendar-title-row{align-items:flex-start}}
+
+@media(max-width:760px){.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}.bottom-nav .nav-item{min-width:0;font-size:.58rem;padding:.25rem}.bottom-nav .nav-item span{font-size:.95rem}}

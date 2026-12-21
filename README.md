@@ -1,3 +1,7 @@
+# AttiviTaxi 8.0.0
+
+Prima di aggiornare, esportare il backup JSON. Consultare CHANGELOG-v8.0.0.md e QA-v8.0.0.md.
+
 # AttiviTaxi 7.0.6
 
 PWA statica e offline-first per la gestione locale di un’attività taxi, aggiornata dal rilascio precedente.
