@@ -656,3 +656,14 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
 #homeDayList .home-entry-amount{margin-left:auto;white-space:nowrap}
 #homeDayList .home-entry>.edit-btn{flex:0 0 34px}
 @media(max-width:780px){.v807-period-row .flat-finance-link,.home-annual-month-card.v807-period-row .annual-money{margin-left:0!important;justify-content:flex-start!important}.v807-period-row .finance-values{align-items:flex-start!important;text-align:left!important}#homeDayList .home-entry-amount{margin-left:0!important}#homeDayList .home-entry-main{flex-basis:calc(100% - 65px)}.v807-calendar-block{flex-basis:100%}}
+
+/* 8.0.8 - annual calendar status compact and hover without blue border */
+#homeYearGrid .v807-period-row{min-height:0!important;align-items:center!important}
+#homeYearGrid .v807-calendar-block{align-self:center!important;height:auto!important;min-height:0!important;flex:1 1 340px!important}
+#homeYearGrid .v807-calendar-details{height:auto!important;min-height:0!important;gap:5px!important;justify-content:center!important}
+#homeYearGrid .v807-status-list.annual-absence-summary{flex:0 0 auto!important;width:auto!important;min-height:0!important;height:auto!important;align-self:flex-start!important;align-content:flex-start!important;align-items:center!important;justify-content:flex-start!important;padding:0!important;gap:3px 5px!important;line-height:1.25!important}
+#homeYearGrid .v807-status-list em{margin:0!important;padding:2px 5px!important;min-height:0!important;line-height:1.25!important}
+#homeYearGrid .v807-calendar-block:hover,#dashboardMonthList .v807-calendar-block:hover{outline:none!important;border-color:transparent!important;box-shadow:none!important}
+#homeYearGrid .v807-calendar-block:hover .v807-date-line strong,#dashboardMonthList .v807-calendar-block:hover .v807-date-line strong{text-decoration:none!important}
+#homeYearGrid .v807-period-row .annual-money:hover,#dashboardMonthList .v807-period-row .flat-finance-link:hover{outline:none!important;border-color:transparent!important;box-shadow:none!important;filter:none!important}
+#homeYearGrid .v807-period-row .annual-money:focus-visible,#dashboardMonthList .v807-period-row .flat-finance-link:focus-visible,#homeYearGrid .v807-calendar-block:focus-visible,#dashboardMonthList .v807-calendar-block:focus-visible{outline:2px solid #3867e8!important;outline-offset:2px!important;border-radius:6px}
