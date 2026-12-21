@@ -667,3 +667,23 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
 #homeYearGrid .v807-calendar-block:hover .v807-date-line strong,#dashboardMonthList .v807-calendar-block:hover .v807-date-line strong{text-decoration:none!important}
 #homeYearGrid .v807-period-row .annual-money:hover,#dashboardMonthList .v807-period-row .flat-finance-link:hover{outline:none!important;border-color:transparent!important;box-shadow:none!important;filter:none!important}
 #homeYearGrid .v807-period-row .annual-money:focus-visible,#dashboardMonthList .v807-period-row .flat-finance-link:focus-visible,#homeYearGrid .v807-calendar-block:focus-visible,#dashboardMonthList .v807-calendar-block:focus-visible{outline:2px solid #3867e8!important;outline-offset:2px!important;border-radius:6px}
+
+/* 8.0.9 - desktop visual rhythm, remove hover outlines, iPhone compact rows */
+#homeYearGrid .v807-calendar-block:hover .annual-absence-summary,#homeYearGrid .v807-calendar-block:hover .v807-status-list,#homeYearGrid .v807-calendar-block:hover .calendar-status-pill,#homeYearGrid .v807-status-list:hover,#homeYearGrid .annual-absence-summary:hover,#homeYearGrid .annual-absence-summary:hover em{outline:0!important;outline-offset:0!important;box-shadow:none!important;border-color:transparent!important;filter:none!important}
+#homeYearGrid .v807-calendar-block:hover .v807-status-list em{border-color:transparent!important}
+/* Identical top/bottom whitespace around the separators in all three lists. */
+#homeDayList .home-entry,#dashboardMonthList .v807-period-row,#homeYearGrid .v807-period-row{padding-top:14px!important;padding-bottom:14px!important;border-bottom:1px solid #e0e4e9!important}
+#homeDayList .home-entry:last-child,#dashboardMonthList .v807-period-row:last-child,#homeYearGrid .v807-period-row:last-child{border-bottom:0!important}
+@media(max-width:760px){
+  /* Keep the paid/planned badge on the title line on iPhone. */
+  #homeDayList .home-entry-main>div{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;gap:4px 8px!important}
+  #homeDayList .home-entry-main>div strong{display:inline!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+  #homeDayList .home-entry-main .state{display:inline-flex!important;vertical-align:middle!important;margin:0!important}
+  /* Financial block uses only the space needed, pencil stays to the right. */
+  #dashboardMonthList .v807-period-row .flat-finance-link,#homeYearGrid .v807-period-row .annual-money{display:flex!important;flex:0 0 auto!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;align-self:flex-start!important;width:max-content!important;max-width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;gap:10px!important;position:static!important}
+  #dashboardMonthList .v807-period-row .finance-values,#homeYearGrid .v807-period-row .finance-values{display:flex!important;flex-direction:column!important;align-items:flex-start!important;text-align:left!important;gap:4px!important;min-height:0!important;line-height:1.35!important}
+  #dashboardMonthList .v807-period-row .pencil-action,#homeYearGrid .v807-period-row .pencil-action{display:inline-flex!important;flex:0 0 34px!important;width:34px!important;height:34px!important;position:static!important;transform:none!important;align-self:center!important;margin:0!important}
+  #homeYearGrid .v807-period-row{min-height:0!important;align-content:center!important;gap:7px!important}
+  #homeYearGrid .v807-calendar-block{min-height:0!important;height:auto!important}
+  #homeYearGrid .v807-status-list{min-height:0!important;height:auto!important}
+}
