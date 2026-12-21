@@ -713,3 +713,90 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
  #dashboardMonthList .finance-values,#homeYearGrid .finance-values{align-items:flex-start!important;text-align:left!important}
  #homeYearGrid .v807-status-list,#homeYearGrid .annual-absence-summary{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;align-content:start!important}
 }
+
+/* 8.0.11: mobile Home row rebuild. The same two-row grid for Month and Year.
+   No percentage heights, inherited minimum heights or flex stretch. */
+@media(max-width:760px){
+ #dashboardMonthList,#homeYearGrid{display:block!important;align-items:initial!important;grid-auto-rows:auto!important}
+ #dashboardMonthList .v807-period-row,#homeYearGrid .v807-period-row,
+ #homeYearGrid .home-annual-month-card.flat-period-row{
+   display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+   grid-template-rows:auto auto!important;grid-auto-rows:min-content!important;
+   height:auto!important;min-height:0!important;max-height:none!important;
+   aspect-ratio:auto!important;align-content:start!important;align-items:start!important;
+   justify-content:stretch!important;gap:8px!important;padding:12px!important;
+   margin:0!important;position:relative!important;
+ }
+ #dashboardMonthList .v807-calendar-block,#homeYearGrid .v807-calendar-block{
+   grid-column:1!important;grid-row:1!important;display:grid!important;
+   grid-template-columns:42px minmax(0,1fr)!important;
+   width:100%!important;max-width:100%!important;min-width:0!important;
+   height:auto!important;min-height:0!important;max-height:none!important;
+   margin:0!important;padding:0!important;gap:10px!important;
+   align-items:center!important;align-self:start!important;justify-self:start!important;
+   transform:none!important;position:static!important;
+ }
+ #dashboardMonthList .v807-calendar-icon,#homeYearGrid .v807-calendar-icon{
+   grid-column:1!important;grid-row:1!important;position:static!important;
+   width:42px!important;height:42px!important;min-width:42px!important;
+   margin:0!important;align-self:center!important;
+ }
+ #dashboardMonthList .v807-calendar-details,#homeYearGrid .v807-calendar-details{
+   grid-column:2!important;grid-row:1!important;display:flex!important;
+   flex-direction:column!important;align-items:flex-start!important;
+   justify-content:center!important;gap:4px!important;
+   height:auto!important;min-height:0!important;max-height:none!important;
+   padding:0!important;margin:0!important;position:static!important;
+ }
+ #dashboardMonthList .v807-status-list,#homeYearGrid .v807-status-list,
+ #homeYearGrid .annual-absence-summary{
+   display:flex!important;flex-flow:row wrap!important;justify-content:flex-start!important;
+   align-items:center!important;align-content:start!important;
+   height:auto!important;min-height:0!important;max-height:none!important;
+   flex:0 0 auto!important;gap:4px!important;margin:0!important;padding:0!important;
+   position:static!important;transform:none!important;
+ }
+ #dashboardMonthList .v807-period-row .flat-finance-link,
+ #homeYearGrid .v807-period-row .annual-money{
+   grid-column:1!important;grid-row:2!important;
+   display:flex!important;flex-flow:row nowrap!important;
+   align-items:center!important;justify-content:flex-start!important;
+   justify-self:start!important;align-self:start!important;
+   width:max-content!important;max-width:100%!important;
+   height:auto!important;min-height:0!important;max-height:none!important;
+   margin:0!important;padding:0!important;gap:10px!important;
+   position:static!important;transform:none!important;
+ }
+ #dashboardMonthList .finance-values,#homeYearGrid .finance-values{
+   display:flex!important;flex-flow:column nowrap!important;align-items:flex-start!important;
+   justify-content:flex-start!important;text-align:left!important;gap:4px!important;
+   height:auto!important;min-height:0!important;margin:0!important;padding:0!important;
+ }
+ #homeYearGrid .v807-period-row *,#dashboardMonthList .v807-period-row *{box-sizing:border-box}
+ #homeDayList .home-day-context{padding-left:12px!important;padding-right:12px!important}
+ #homeDayList .home-entry{padding-left:12px!important;padding-right:12px!important}
+}
+
+/* v9.0.0: edge-to-edge row separators, independent of content padding */
+#homeDayList .home-entry, #dashboardMonthList .v807-period-row, #homeYearGrid .v807-period-row { position:relative; border-bottom:0!important; }
+#homeDayList .home-entry::after, #dashboardMonthList .v807-period-row::after, #homeYearGrid .v807-period-row::after { content:""; position:absolute; bottom:0; left:0; right:0; height:1px; background:#e1e5ea; pointer-events:none; }
+#dashboardMonthList, #homeYearGrid, #homeDayList { min-width:0; }
+@media(max-width:767px){
+ #homeDayList .home-entry::after, #dashboardMonthList .v807-period-row::after, #homeYearGrid .v807-period-row::after {left:0!important;right:0!important;}
+}
+
+/* v9.0.0: edge-to-edge row separators, independent of content padding */
+#homeDayList .home-entry, #dashboardMonthList .v807-period-row, #homeYearGrid .v807-period-row { position:relative; border-bottom:0!important; }
+#homeDayList .home-entry::after, #dashboardMonthList .v807-period-row::after, #homeYearGrid .v807-period-row::after { content:""; position:absolute; bottom:0; left:0; right:0; height:1px; background:#e1e5ea; pointer-events:none; }
+#dashboardMonthList, #homeYearGrid, #homeDayList { min-width:0; }
+@media(max-width:767px){
+ #homeDayList .home-entry::after, #dashboardMonthList .v807-period-row::after, #homeYearGrid .v807-period-row::after {left:0!important;right:0!important;}
+}
+
+/* v9.0.0: edge-to-edge row separators, independent of content padding */
+#homeDayList .home-entry, #dashboardMonthList .v807-period-row, #homeYearGrid .v807-period-row { position:relative; border-bottom:0!important; }
+#homeDayList .home-entry::after, #dashboardMonthList .v807-period-row::after, #homeYearGrid .v807-period-row::after { content:""; position:absolute; bottom:0; left:0; right:0; height:1px; background:#e1e5ea; pointer-events:none; }
+#dashboardMonthList, #homeYearGrid, #homeDayList { min-width:0; }
+@media(max-width:767px){
+ #homeDayList .home-entry::after, #dashboardMonthList .v807-period-row::after, #homeYearGrid .v807-period-row::after {left:0!important;right:0!important;}
+}
