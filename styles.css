@@ -635,3 +635,24 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
 .calendar-month-picker .dashboard-date-display{position:relative!important;display:block!important;width:100%!important;box-sizing:border-box!important;z-index:1!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;line-height:38px!important;font-size:.85rem!important;padding:0 12px!important}
 .calendar-month-picker input{position:absolute!important;inset:0!important;opacity:0!important;z-index:2!important;width:100%!important;cursor:pointer!important}
 @media(max-width:420px){.calendar-month-picker{min-width:148px!important}.calendar-month-nav{gap:5px!important}}
+
+/* AttiviTaxi 8.0.7 - unified day/month/year row geometry */
+#dashboardMonthList .v807-period-row,.home-annual-month-card.v807-period-row{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:10px 16px!important;padding:14px 18px!important;background:#fff!important}
+.v807-calendar-block{display:flex;flex:1 1 340px;min-width:0;align-items:center;gap:14px;text-align:left;border:0;background:transparent;color:inherit;padding:0;cursor:pointer}
+.v807-calendar-block:hover .v807-date-line strong{text-decoration:underline}
+.v807-calendar-block:focus-visible{outline:2px solid #3867e8;outline-offset:3px;border-radius:8px}
+.v807-calendar-icon{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:13px;background:#eef3f8;color:#2458a5;font-size:1.55rem;font-weight:750;line-height:1}
+.v807-calendar-details{display:flex;flex-direction:column;gap:7px;min-width:0;align-items:flex-start}
+.v807-date-line{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.v807-date-line strong{font-size:1rem;font-weight:800;color:#172033}
+.v807-status-list{display:flex;flex-wrap:wrap;gap:5px 7px;align-items:flex-start;font-size:.78rem;font-weight:400!important;line-height:1.45}
+.v807-status-list .calendar-status-pill,.v807-status-list em{font-weight:400!important;font-style:normal!important;font-size:.78rem!important;line-height:1.45}
+.v807-status-list.annual-absence-summary{display:flex!important;justify-content:flex-start!important;text-align:left!important;border:0!important;background:transparent!important;padding:0!important;margin:0!important;cursor:inherit!important}
+.v807-period-row .flat-finance-link,.home-annual-month-card.v807-period-row .annual-money{flex:0 0 auto!important;width:max-content!important;max-width:100%;margin-left:auto!important;min-width:0!important;display:flex!important;justify-content:flex-end!important;align-items:center!important;gap:12px!important;padding:0!important}
+.v807-period-row .finance-values{display:flex!important;flex-direction:column!important;align-items:flex-end!important;text-align:right!important;gap:5px!important;margin-left:0!important}
+#homeDayList .home-entry-main p{display:table;max-width:100%;padding:.38rem .65rem;border-radius:9px;background:#f0f2f5;color:#647187;line-height:1.45;white-space:normal}
+#homeDayList .home-entry{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+#homeDayList .home-entry-icon{flex:0 0 42px}
+#homeDayList .home-entry-main{flex:1 1 240px;min-width:0}
+#homeDayList .home-entry-amount{margin-left:auto;white-space:nowrap}
+#homeDayList .home-entry>.edit-btn{flex:0 0 34px}
+@media(max-width:780px){.v807-period-row .flat-finance-link,.home-annual-month-card.v807-period-row .annual-money{margin-left:0!important;justify-content:flex-start!important}.v807-period-row .finance-values{align-items:flex-start!important;text-align:left!important}#homeDayList .home-entry-amount{margin-left:0!important}#homeDayList .home-entry-main{flex-basis:calc(100% - 65px)}.v807-calendar-block{flex-basis:100%}}
