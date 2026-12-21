@@ -628,3 +628,10 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
 #entryFields .revenue-time-label .revenue-time-info{display:block!important;grid-column:auto!important;align-self:auto!important;margin:0!important;padding:0!important;font-size:inherit!important;line-height:inherit!important;font-weight:inherit!important;color:inherit!important}
 #entryFields .revenue-time-label .field-hint{font-size:.78rem!important;font-weight:600!important;color:#6f7b91!important;line-height:1.4!important}
 @media(max-width:1000px){.home-annual-month-card.flat-period-row .annual-absence-summary{justify-content:flex-start!important;flex-wrap:wrap!important}}
+
+/* 8.0.6 */
+#entryFields .coherence-hint,#entryFields #revenueCoherenceHint{grid-column:1/-1!important;width:100%!important;max-width:none!important;box-sizing:border-box;justify-self:stretch!important}
+.calendar-month-picker{min-width:178px!important;max-width:100%!important;overflow:visible!important;isolation:isolate}
+.calendar-month-picker .dashboard-date-display{position:relative!important;display:block!important;width:100%!important;box-sizing:border-box!important;z-index:1!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;line-height:38px!important;font-size:.85rem!important;padding:0 12px!important}
+.calendar-month-picker input{position:absolute!important;inset:0!important;opacity:0!important;z-index:2!important;width:100%!important;cursor:pointer!important}
+@media(max-width:420px){.calendar-month-picker{min-width:148px!important}.calendar-month-nav{gap:5px!important}}
