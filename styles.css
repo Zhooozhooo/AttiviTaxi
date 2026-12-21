@@ -588,3 +588,31 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
 .home-annual-month-card.flat-period-row>span:first-child{justify-content:flex-start!important;gap:8px!important;text-align:left!important}
 .home-annual-month-card.flat-period-row .paid-style-badge{margin:0!important;order:0!important}
 @media(max-width:780px){.flat-period-row .flat-finance-link,.home-annual-month-card.flat-period-row .annual-money{justify-content:flex-end!important}}
+
+/* 8.0.4: calendar/month headers and spacing */
+.home-calendar-day.closed-month:not(.coherence-highlight):not(.coherence-focus){background:linear-gradient(90deg,#e3e6ea 0%,#fff 100%)!important;color:#263140!important}
+.calendar-title-row .calendar-prominent-title{font-size:inherit!important;font-weight:800;line-height:1.25;color:#14243b}
+.calendar-title-row .calendar-subtitle{font-size:.88rem;line-height:1.45;color:#78869a;margin:5px 0 0}
+.calendar-title-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.calendar-month-nav{display:flex;align-items:center;gap:8px}
+.calendar-month-nav button{border:1px solid #dbe3ed;border-radius:9px;background:#fff;padding:8px 11px;color:#1c3857;min-height:38px}
+.calendar-month-picker{position:relative;display:inline-flex;align-items:center;justify-content:center;border:1px solid #dbe3ed;border-radius:9px;background:#fff;min-width:150px;height:38px;overflow:hidden}
+.calendar-month-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:.015;cursor:pointer;z-index:2}
+.calendar-month-picker .dashboard-date-display{position:static;pointer-events:none;font-size:.88rem;font-weight:700;color:#172e4c;text-align:center;padding:0 9px;white-space:nowrap}
+#homeMonthView .card-heading{border-bottom:1px solid #e0e4e9;padding-bottom:14px}
+#homeMonthView .card-heading h3{color:#14243b;font-size:1.05rem;margin:4px 0 0}
+#homeMonthView .card-heading .eyebrow{color:#8c9cb2;letter-spacing:.09em;font-size:.73rem;font-weight:800;margin:0}
+/* Make annual status area wider, amounts area compact and right-aligned. */
+.home-annual-month-card.flat-period-row{grid-template-columns:minmax(110px,.75fr) minmax(0,2.65fr) minmax(170px,1.05fr)!important;gap:9px!important}
+.home-annual-month-card.flat-period-row .annual-absence-summary{flex-wrap:nowrap!important;white-space:nowrap;overflow:visible;gap:4px!important}
+.home-annual-month-card.flat-period-row .annual-absence-summary em{white-space:nowrap;flex:0 0 auto;margin-right:2px!important}
+.home-annual-month-card.flat-period-row .annual-money{min-width:0}
+/* Improve difference between communal and extra statuses while retaining blue/purple families. */
+:root{--rest-communal-bg:#c9e0ff;--rest-communal-fg:#194f9b;--rest-extra-bg:#edf2ff;--rest-extra-fg:#4e63a5;--vacation-communal-bg:#dfc8fa;--vacation-communal-fg:#62338f;--vacation-extra-bg:#f5eafb;--vacation-extra-fg:#8954a6}
+@media(max-width:1000px){.home-annual-month-card.flat-period-row{grid-template-columns:minmax(0,1fr)!important}.home-annual-month-card.flat-period-row .annual-absence-summary{flex-wrap:wrap!important;white-space:normal}}
+@media(max-width:560px){.calendar-title-row{align-items:flex-start;flex-direction:column}.calendar-month-nav{width:100%;justify-content:flex-start}}
+
+/* Revenue form: time control aligned with type control */
+#entryFields .revenue-time-label{display:flex;flex-direction:column;align-self:stretch;gap:6px}
+#entryFields .revenue-time-label input{width:100%;min-height:42px;box-sizing:border-box}
+#entryFields .revenue-time-info{grid-column:auto!important;align-self:start;margin:-2px 0 8px;color:#748399;font-size:.78rem;line-height:1.35}
