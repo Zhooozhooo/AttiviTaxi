@@ -538,3 +538,24 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
 .home-annual-month-card.closed-month{border-left-color:#6c8e7e}
 @media(max-width:900px){.unified-period-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.unified-period-card>:last-child{grid-column:1/-1}}
 @media(max-width:560px){.unified-period-card{display:flex;flex-direction:column;align-items:stretch;padding:12px;gap:9px}.unified-period-card>:last-child{grid-column:auto}.calendar-title-row{align-items:flex-start;flex-wrap:wrap}.calendar-month-nav{max-width:100%}.period-finance{justify-content:flex-start}}
+
+/* 8.0.2: unified white list rows, subtle grey separators */
+#dashboardMonthList,#homeYearGrid{gap:0!important;background:#fff}
+.flat-period-row,.home-annual-month-card.flat-period-row{display:grid!important;grid-template-columns:minmax(120px,1fr) minmax(190px,1.65fr) minmax(175px,1.1fr)!important;align-items:center!important;gap:14px!important;background:#fff!important;background-image:none!important;border:0!important;border-bottom:1px solid #e0e4e9!important;border-left:0!important;border-radius:0!important;box-shadow:none!important;padding:16px 12px!important;min-height:72px!important}
+.flat-period-row .period-card-heading{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px}
+.paid-style-badge{display:inline-flex!important;width:max-content;border-radius:18px;background:#eef1f5;color:#4c6078;font-size:.76rem;font-weight:700;padding:5px 10px;font-style:normal;letter-spacing:normal;text-transform:none}
+.flat-calendar-link,.flat-period-row .annual-absence-summary{border:0!important;background:transparent!important;box-shadow:none!important;color:#275fa3!important;padding:4px!important;font-weight:600;min-height:0!important;text-align:left;cursor:pointer}
+.flat-period-row .annual-absence-summary em{display:inline-block;margin-right:5px;font-size:.82rem}
+.flat-finance-link,.flat-period-row .annual-money{border:0!important;background:transparent!important;box-shadow:none!important;padding:4px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;color:#21384e!important;cursor:pointer}
+.finance-values{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.flat-finance-link .amount-income,.flat-finance-link .amount-expense{display:block;font-size:.91rem;white-space:normal}
+.pencil-action{display:inline-flex;flex:0 0 34px;align-items:center;justify-content:center;border:1px solid #dce5ee;border-radius:10px;color:#116e4e;font-size:1.1rem;min-height:34px}
+.home-annual-month-card.flat-period-row .annual-money{display:flex!important;flex-wrap:wrap!important;line-height:1.5}
+.home-calendar-day.day-closed:not(.coherence-highlight):not(.coherence-focus){background:linear-gradient(90deg,#e8ebef 0%,#fff 100%)!important}
+.calendar-closed-label{display:inline-block;position:absolute;top:4px;left:50%;transform:translateX(-50%);padding:2px 7px;border-radius:12px;background:#edf0f4;color:#53657a;font-size:.65rem;font-weight:800;white-space:nowrap}
+.home-calendar-day.day-closed{position:relative}
+.revenue-time-info{font-size:.82rem;color:#64758b;line-height:1.4;margin:0 0 8px}
+@media(max-width:780px){.flat-period-row,.home-annual-month-card.flat-period-row{grid-template-columns:minmax(0,1fr)!important;gap:7px!important}.flat-period-row>*{grid-column:auto!important}.flat-finance-link{width:100%}}
+
+.home-annual-month-card.flat-period-row .annual-money{flex-direction:column;align-items:stretch!important;position:relative;padding-right:44px!important}
+.home-annual-month-card.flat-period-row .annual-money .pencil-action{position:absolute;right:2px;top:50%;transform:translateY(-50%)}
