@@ -559,3 +559,32 @@ body,.app-shell{min-height:100vh;min-height:100dvh}
 
 .home-annual-month-card.flat-period-row .annual-money{flex-direction:column;align-items:stretch!important;position:relative;padding-right:44px!important}
 .home-annual-month-card.flat-period-row .annual-money .pencil-action{position:absolute;right:2px;top:50%;transform:translateY(-50%)}
+
+/* 8.0.3: semantic calendar palette */
+:root{--work-fg:#17684c;--work-bg:#e1f5e9;--rest-communal-fg:#2458a5;--rest-communal-bg:#dceafd;--rest-extra-fg:#4369ac;--rest-extra-bg:#edf3ff;--vacation-communal-fg:#693d9c;--vacation-communal-bg:#e9dcfb;--vacation-extra-fg:#8556b1;--vacation-extra-bg:#f3eafd}
+.calendar-status-pill{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px;border-radius:7px;padding:5px 9px;font-size:.84rem;font-weight:750;line-height:1.4}
+.status-work{background:var(--work-bg);color:var(--work-fg)}
+.status-rest-communal{background:var(--rest-communal-bg);color:var(--rest-communal-fg)}
+.status-rest-extra{background:var(--rest-extra-bg);color:var(--rest-extra-fg)}
+.status-vacation-communal{background:var(--vacation-communal-bg);color:var(--vacation-communal-fg)}
+.status-vacation-extra{background:var(--vacation-extra-bg);color:var(--vacation-extra-fg)}
+.status-sick{background:#ffe8e8;color:#9b3737}
+.home-calendar-event.shift,.home-calendar-event.shift-closed{background:var(--work-bg)!important;color:var(--work-fg)!important}
+.home-calendar-event.rest,.home-context-chip.rest{background:var(--rest-communal-bg)!important;color:var(--rest-communal-fg)!important}
+.home-calendar-event.additional-rest,.home-context-chip.additional-rest{background:var(--rest-extra-bg)!important;color:var(--rest-extra-fg)!important}
+.home-calendar-event.reduction,.home-context-chip.reduction{background:var(--vacation-communal-bg)!important;color:var(--vacation-communal-fg)!important}
+.home-calendar-event.personal,.home-context-chip.personal{background:var(--vacation-extra-bg)!important;color:var(--vacation-extra-fg)!important}
+.home-calendar-legend i.rest{background:#6595d7!important}.home-calendar-legend i.additional-rest{background:#9bb7e9!important}.home-calendar-legend i.reduction{background:#9670c5!important}.home-calendar-legend i.personal{background:#b49ad8!important}
+.annual-absence-summary em.worked{background:var(--work-bg)!important;color:var(--work-fg)!important}
+.annual-absence-summary em.rest{background:var(--rest-communal-bg)!important;color:var(--rest-communal-fg)!important}
+.annual-absence-summary em.additional-rest{background:var(--rest-extra-bg)!important;color:var(--rest-extra-fg)!important}
+.annual-absence-summary em.reduction{background:var(--vacation-communal-bg)!important;color:var(--vacation-communal-fg)!important}
+.annual-absence-summary em.personal{background:var(--vacation-extra-bg)!important;color:var(--vacation-extra-fg)!important}
+.flat-period-row .flat-finance-link,.home-annual-month-card.flat-period-row .annual-money{justify-content:flex-end!important;flex-direction:row!important;align-items:center!important;padding-right:4px!important;gap:12px!important}
+.flat-period-row .finance-values{display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:5px;margin-left:auto;white-space:nowrap}
+.flat-period-row .amount-income,.flat-period-row .amount-expense{font-size:.91rem!important;line-height:1.4!important;font-weight:500!important}
+.flat-period-row .amount-income b,.flat-period-row .amount-expense b{font-weight:800!important}
+.home-annual-month-card.flat-period-row .annual-money .pencil-action{position:static!important;transform:none!important}
+.home-annual-month-card.flat-period-row>span:first-child{justify-content:flex-start!important;gap:8px!important;text-align:left!important}
+.home-annual-month-card.flat-period-row .paid-style-badge{margin:0!important;order:0!important}
+@media(max-width:780px){.flat-period-row .flat-finance-link,.home-annual-month-card.flat-period-row .annual-money{justify-content:flex-end!important}}
