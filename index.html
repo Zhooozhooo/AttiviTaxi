@@ -125,8 +125,8 @@
 <aside class="sidebar">
 <div class="sidebar-brand"><div class="brand-mark small brand-mark-logo"><img alt="" src="icon-192.png"/></div><div><strong>AttiviTaxi</strong><span>Business cockpit</span></div></div>
 <nav aria-label="Navigazione principale" id="sideNav">
-<button class="nav-item active" data-view="home"><span>⌂</span>Home</button>
-<button class="nav-item" data-view="dashboard"><span>▤</span>Dashboard</button>
+<button class="nav-item" data-view="home"><span>▦</span>Calendario Turni</button>
+<button class="nav-item active" data-view="dashboard"><span>⌂</span>Home</button>
 <button class="nav-item" data-view="report"><span>▤</span>Consuntivo</button>
 <button class="nav-item" data-view="settings"><span>⚙</span>Impostazioni</button>
 </nav>
@@ -138,15 +138,15 @@
 <div class="top-actions"><span class="status-dot" id="syncBadge">● Salvato sul dispositivo</span><span class="quick-entry-group"><button class="quick-action expense-action" id="quickExpense" type="button"><span aria-hidden="true">−</span><b>Spesa</b></button><button aria-label="Inserisci una spesa con la voce" class="voice-quick-action expense-voice-action" data-voice-entry="expense" title="Spesa vocale" type="button">🎙</button></span><span class="quick-entry-group"><button class="quick-action revenue-action" id="quickRevenue" type="button"><span aria-hidden="true">＋</span><b>Incasso</b></button><button aria-label="Inserisci un incasso con la voce" class="voice-quick-action revenue-voice-action" data-voice-entry="revenue" title="Incasso vocale" type="button">🎙</button></span></div>
 </header>
 <main>
-<section class="view active" id="view-home"><article class="card home-calendar-card">
-<div class="card-heading calendar-title-row"><div><h3>Calendario</h3></div><div class="calendar-month-nav"><button id="calendarPrev" type="button" aria-label="Mese precedente">←</button><span id="homeMonthTitle">Mese</span><button id="calendarNext" type="button" aria-label="Mese successivo">→</button></div></div>
+<section class="view" id="view-home"><article class="card home-calendar-card">
+<div class="card-heading calendar-title-row"><div><h3 class="calendar-prominent-title">Calendario Turni</h3></div><div class="calendar-month-nav"><button id="calendarPrev" type="button" aria-label="Mese precedente">←</button><span id="homeMonthTitle">Mese</span><button id="calendarNext" type="button" aria-label="Mese successivo">→</button></div></div>
 <div class="home-calendar-scroll">
 <div aria-hidden="true" class="home-calendar-weekdays"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div>
 <div class="home-month-grid" id="homeMonthGrid"></div>
 </div>
 <div class="home-calendar-legend" id="homeMonthLegend"></div>
 </article><article class="card month-closure-card" id="monthClosureCard"><div class="settings-card-heading"><div><p class="eyebrow">CHIUSURA MESE</p><h3>Controlli automatici di coerenza</h3></div><span class="closure-status" id="monthClosureStatus">Seleziona un mese</span></div><div id="monthClosureContent"></div><div class="month-closure-actions"><button class="primary" id="closeMonthBtn" type="button">Chiudi mese</button></div></article></section>
-<section class="view" id="view-dashboard">
+<section class="view active" id="view-dashboard">
 <div class="welcome-row"><div><h2 id="welcomeTitle">Buon lavoro</h2><p class="muted">Movimenti, scadenze, turni e ferie in un’unica vista.</p></div><div class="date-chip" id="todayChip"></div></div>
 <div class="home-toolbar-shell">
 <div class="home-toolbar">
@@ -238,14 +238,14 @@
 </article>
 <article class="card settings-card credential-settings-card"><p class="eyebrow">SICUREZZA</p><h3>Cambio password</h3><p class="muted">Modifica la password di questo profilo locale. Il codice di recupero attuale verrà sostituito con uno nuovo.</p>
 <form id="changePasswordForm" class="credential-form"><label>Password attuale<input id="oldPassword" type="password" autocomplete="current-password" required/></label><label>Nuova password<input id="newPassword" type="password" minlength="6" autocomplete="new-password" required/></label><label>Conferma nuova password<input id="confirmPassword" type="password" minlength="6" autocomplete="new-password" required/></label><button class="secondary" type="submit">Cambia password</button></form></article>
-<article class="card settings-card data-settings-card"><p class="eyebrow">DATI</p><h3>Backup e ripristino</h3><p class="muted">Scarica una copia completa del profilo o importa un backup precedente.</p><div class="app-version-row"><span>Versione applicativo</span><strong id="settingsAppVersion">8.0.0</strong></div><div class="stack-actions"><button class="secondary" id="exportData" type="button">Esporta backup JSON</button><label class="file-button">Importa backup JSON<input accept="application/json" id="importData" type="file"/></label><button class="secondary hidden" id="resetDemoProfile" type="button">Ripristina dati demo</button><button class="text-btn danger" id="deleteProfile" type="button">Elimina questo profilo</button></div></article>
+<article class="card settings-card data-settings-card"><p class="eyebrow">DATI</p><h3>Backup e ripristino</h3><p class="muted">Scarica una copia completa del profilo o importa un backup precedente.</p><div class="app-version-row"><span>Versione applicativo</span><strong id="settingsAppVersion">8.0.1</strong></div><div class="stack-actions"><button class="secondary" id="exportData" type="button">Esporta backup JSON</button><label class="file-button">Importa backup JSON<input accept="application/json" id="importData" type="file"/></label><button class="secondary hidden" id="resetDemoProfile" type="button">Ripristina dati demo</button><button class="text-btn danger" id="deleteProfile" type="button">Elimina questo profilo</button></div></article>
 <article class="card settings-card reminder-settings-card"><p class="eyebrow">PROMEMORIA SPESE</p><h3>Scadenze pianificate</h3><label class="toggle-row"><span>Promemoria 5 giorni e 1 giorno prima</span><input id="settingsExpenseReminders" type="checkbox"/></label><button class="secondary" id="enableExpenseNotifications" type="button">Attiva notifiche di sistema</button><p class="muted" id="notificationStatus"></p><p class="muted">I promemoria nell’app sono sempre verificati all’apertura. Le notifiche di sistema dipendono dai permessi del browser e, su iPhone, richiedono l’installazione dalla schermata Home.</p></article>
 </div>
 </div>
 </section>
 </main>
 </div>
-<nav aria-label="Navigazione mobile" class="bottom-nav"><button class="nav-item active" data-view="home" type="button"><span>⌂</span>Home</button><button class="nav-item" data-view="dashboard" type="button"><span>▤</span>Dashboard</button><button class="nav-item" data-view="report" type="button"><span>▤</span>Consuntivo</button><button class="nav-item" data-view="settings" type="button"><span>⚙</span>Impostazioni</button><button class="nav-item mobile-logout" id="mobileLogoutBtn" type="button"><span>⇥</span>Esci</button></nav>
+<nav aria-label="Navigazione mobile" class="bottom-nav"><button class="nav-item" data-view="home" type="button"><span>⌂</span>Home</button><button class="nav-item active" data-view="dashboard" type="button"><span>▤</span>Dashboard</button><button class="nav-item" data-view="report" type="button"><span>▤</span>Consuntivo</button><button class="nav-item" data-view="settings" type="button"><span>⚙</span>Impostazioni</button><button class="nav-item mobile-logout" id="mobileLogoutBtn" type="button"><span>⇥</span>Esci</button></nav>
 </div>
 <dialog class="modal" id="entryDialog">
 <form id="entryForm" method="dialog">

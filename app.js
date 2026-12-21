@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = 'taxiLedger.accounts.v2';
   const SESSION_KEY = 'taxiLedger.session.v2';
-  const APP_VERSION = '8.0.0';
+  const APP_VERSION = '8.0.1';
   const TEST_PROFILE = window.TAXI_TEST_PROFILE || null;
   const shiftRules = window.TAXI_SHIFT_RULES;
   const $ = (s, root = document) => root.querySelector(s);
@@ -399,7 +399,7 @@
     syncMandatoryHolidays();
     save();
     $('#authView').classList.add('hidden'); $('#appView').classList.remove('hidden');
-    syncIdentity(); populateReportYears(); renderAll(); navigate('home'); refreshShiftPdf(); checkExpenseReminders(); processNotificationExpenseLink();
+    syncIdentity(); populateReportYears(); renderAll(); navigate('dashboard'); refreshShiftPdf(); checkExpenseReminders(); processNotificationExpenseLink();
   }
   function syncIdentity() {
     const name = state.settings.name || store.accounts[userEmail].name || 'Utente';
@@ -557,7 +557,7 @@
   $('#logoutBtn').addEventListener('click',logout);
   $('#mobileLogoutBtn').addEventListener('click',logout);
 
-  const viewInfo = { home:['CALENDARIO','Home'], dashboard:['PANORAMICA','Dashboard'], report:['PIANIFICAZIONE','Consuntivo'], settings:['PROFILO','Impostazioni'] };
+  const viewInfo = { home:['GESTIONE TURNI','Calendario Turni'], dashboard:['PANORAMICA','Home'], report:['PIANIFICAZIONE','Consuntivo'], settings:['PROFILO','Impostazioni'] };
   function navigate(view,{preserveCalendarFocus=false}={}) {
     if(!preserveCalendarFocus && view!=='home')closureCalendarFocus=null;
     $$('.view').forEach(v => v.classList.toggle('active', v.id === `view-${view}`));
@@ -896,7 +896,7 @@
       calendar.reduction?`<em class="reduction">${calendar.reduction} ferie comunali</em>`:'',
       calendar.sick?`<em class="sick">${calendar.sick} giorni di malattia</em>`:''
     ].filter(Boolean).join('');
-    return `<div class="annual-month-card home-annual-month-card${closed?' closed-month':''}" data-period-month="${value}"${closed?' title="Mese chiuso"':''}><span>${monthNames[monthIndex]}${closed?'<em class="closed-month-badge">Chiuso</em>':''}</span><span class="annual-absence-summary" data-calendar-month="${value}">${summary} → Calendario</span><span class="annual-money" data-dashboard-month="${value}">Incassi ${money(homeTransactionTotals('month',value).revenues.reduce((s,r)=>s+Number(r.amount||0),0))} · Spese ${money(homeTransactionTotals('month',value).expenses.filter(e=>expenseStatus(e.status)==='paid').reduce((s,e)=>s+Number(e.amount||0),0))} → Mese</span></div>`;
+    return `<div class="annual-month-card home-annual-month-card unified-period-card${closed?' closed-month':''}" data-period-month="${value}"${closed?' title="Mese chiuso"':''}><span>${monthNames[monthIndex]}${closed?'<em class="closed-month-badge">Chiuso</em>':''}</span><span class="annual-absence-summary period-status" data-calendar-month="${value}">${summary} → Calendario Turni</span><span class="annual-money period-finance" data-dashboard-month="${value}">Incassi ${money(homeTransactionTotals('month',value).revenues.reduce((s,r)=>s+Number(r.amount||0),0))} · Spese ${money(homeTransactionTotals('month',value).expenses.filter(e=>expenseStatus(e.status)==='paid').reduce((s,e)=>s+Number(e.amount||0),0))} → Mese</span></div>`;
   }
   function renderHomeYear() {
     const priorTypeFilter=homeTypeFilter; homeTypeFilter='all';
@@ -1791,7 +1791,7 @@
       const day=`${month}-${pad(i+1)}`,data=homeTransactionTotals('day',day),schedule=scheduleForDate(day),holidays=holidaysForDate(day),record=shiftRecordForDate(day);
       const rest=schedule.weeklyRest?'Riposo comunale':holidays.length?holidays.map(h=>h.name||'Ferie/permesso').join(', '):record?.closed?`Turno chiuso · ${record.shift||''}`:schedule.shift?.name||'Nessun turno';
       const paid=data.expenses.filter(e=>expenseStatus(e.status)==='paid').reduce((sum,e)=>sum+Number(e.amount||0),0);
-      return `<article class="period-list-row"><strong>${dateLabel(day)}</strong><button type="button" data-calendar-go="${day}" class="period-link">${esc(rest)} → Calendario</button><button type="button" data-dashboard-day="${day}" class="period-link">Incassi ${money(data.revenues.reduce((s,r)=>s+Number(r.amount||0),0))} · Spese ${money(paid)} → Giorno</button></article>`;
+      return `<article class="period-list-row unified-period-card"><div class="period-card-heading"><span class="period-card-date">${dateLabel(day)}</span><span class="period-card-caption">Riepilogo giornaliero</span></div><button type="button" data-calendar-go="${day}" class="period-link period-status">${esc(rest)} → Calendario Turni</button><button type="button" data-dashboard-day="${day}" class="period-link period-finance"><span class="amount-income">Incassi <b>${money(data.revenues.reduce((s,r)=>s+Number(r.amount||0),0))}</b></span><span class="amount-expense">Spese <b>${money(paid)}</b></span><span class="period-action">Apri giorno →</span></button></article>`;
     }).join('');
   }
   $('#dashboardMonthList').addEventListener('click',event=>{
